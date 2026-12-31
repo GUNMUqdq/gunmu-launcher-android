@@ -53,18 +53,32 @@ android {
     )
         System.setProperty("arch", "arm64")
 
+    // 棍木启动器：签名密钥只从环境变量 / GitHub Secrets 注入，仓库中不再保存任何 keystore
+    val gunmuStore = System.getenv("GUNMU_KEYSTORE_PATH")
+    val gunmuStorePwd = System.getenv("GUNMU_KEYSTORE_PASSWORD")
+    val gunmuAlias = System.getenv("GUNMU_KEY_ALIAS") ?: "gunmu"
+    val gunmuKeyPwd = System.getenv("GUNMU_KEY_PASSWORD") ?: gunmuStorePwd
+
     signingConfigs {
         create("FCLKey") {
-            storeFile = file("../key-store.jks")
-            storePassword = pwd
-            keyAlias = "FCL-Key"
-            keyPassword = pwd
+            if (gunmuStore != null) storeFile = file(gunmuStore)
+            storePassword = gunmuStorePwd
+            keyAlias = gunmuAlias
+            keyPassword = gunmuKeyPwd
         }
         create("FCLDebugKey") {
-            storeFile = file("../debug-key.jks")
-            storePassword = "FCL-Debug"
-            keyAlias = "FCL-Debug"
-            keyPassword = "FCL-Debug"
+            if (gunmuStore != null) {
+                storeFile = file(gunmuStore)
+                storePassword = gunmuStorePwd
+                keyAlias = gunmuAlias
+                keyPassword = gunmuKeyPwd
+            } else {
+                // 仅本地无 Secrets 时回退到本机自动生成的 debug 证书（CI 始终走上面的新密钥）
+                storeFile = file(System.getProperty("user.home") + "/.android/debug.keystore")
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
+            }
         }
         // minSdk 26 ≥ 24，v1 已无必要，统一启用 v2 + v3 签名方案
         configureEach {
@@ -78,8 +92,8 @@ android {
         applicationId = "com.gunmu.launcher"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 110
-        versionName = "1.1.0"
+        versionCode = 120
+        versionName = "1.2.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         externalNativeBuild {
             cmake {

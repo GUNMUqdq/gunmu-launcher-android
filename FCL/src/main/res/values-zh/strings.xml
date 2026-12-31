@@ -1640,7 +1640,7 @@
 
     <!-- 棍木启动器 · 作者专属 -->
     <string name="author_title">作者专属</string>
-    <string name="author_desc">作者专属控制台：修改启动器标题、副标题、版本号显示、作者名、公告与进入口令</string>
+    <string name="author_desc">作者专属控制台（仅保存在本机，非远程公告/鉴权）：修改启动器标题、副标题、版本号显示、作者名、本地公告与进入口令</string>
     <string name="author_code_title">输入作者口令</string>
     <string name="author_code_hint">口令</string>
     <string name="author_code_wrong">口令错误</string>
@@ -1696,4 +1696,8 @@
     <string name="oneclick_default">恢复默认</string>
     <string name="oneclick_applied">已应用配置，重新启动游戏后生效</string>
     <string name="oneclick_no_version">还没有选中的游戏版本，请先安装或选择一个 Minecraft 版本</string>
+
+    <string name="gunmu_upstream">上游项目：Fold Craft Launcher</string>
+    <string name="gunmu_update_title">定制版本</string>
+    <string name="gunmu_update_message">棍木启动器为定制版，已停用上游 FCL 的更新检查。\n请前往本项目 GitHub Releases 查看最新版本：\nhttps://github.com/GUNMUqdq/gunmu-launcher-android/releases</string>
 </resources>

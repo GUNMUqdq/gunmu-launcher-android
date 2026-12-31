@@ -119,30 +119,13 @@ public class LauncherSettingPage extends FCLPage implements LauncherSettingAdapt
                 getContext().startActivity(new Intent(getContext(), WallpaperActivity.class));
                 break;
             case CHECK_UPDATE:
-                if (!UpdateChecker.getInstance().isChecking()) {
-                    UpdateChecker.getInstance().checkManually(getContext()).whenComplete(Schedulers.androidUIThread(), e -> {
-                        if (e != null) {
-                            FCLAlertDialog.Builder builder = new FCLAlertDialog.Builder(getContext());
-                            builder.setCancelable(false);
-                            builder.setAlertLevel(FCLAlertDialog.AlertLevel.ALERT);
-                            builder.setMessage(getContext().getString(R.string.update_check_failed) + "\n" + e);
-                            builder.setNegativeButton(getContext().getString(com.tungsten.fcl.R.string.dialog_positive), null);
-                            builder.create().show();
-                        }
-                    }).start();
-                }
-                break;
             case SHOW_CHANGELOG:
-                UpdateChecker.getInstance().showCurrentChangelog(getContext()).whenComplete(Schedulers.androidUIThread(), e -> {
-                    if (e != null) {
-                        FCLAlertDialog.Builder builder = new FCLAlertDialog.Builder(getContext());
-                        builder.setCancelable(false);
-                        builder.setAlertLevel(FCLAlertDialog.AlertLevel.ALERT);
-                        builder.setMessage(getContext().getString(R.string.update_check_failed) + "\n" + e);
-                        builder.setNegativeButton(getContext().getString(com.tungsten.fcl.R.string.dialog_positive), null);
-                        builder.create().show();
-                    }
-                }).start();
+                new FCLAlertDialog.Builder(getContext())
+                        .setAlertLevel(FCLAlertDialog.AlertLevel.INFO)
+                        .setTitle(getContext().getString(R.string.gunmu_update_title))
+                        .setMessage(getContext().getString(R.string.gunmu_update_message))
+                        .setNegativeButton(getContext().getString(com.tungsten.fcl.R.string.dialog_positive), null)
+                        .create().show();
                 break;
             case EXPORT_LOG:
                 exportLog();

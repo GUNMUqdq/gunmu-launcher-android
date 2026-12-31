@@ -36,3 +36,10 @@ AGENTS.md
 .kotlin/
 .zcodeignore
 /.dsh
+
+# 棍木启动器：密钥与本地签名配置永不入库
+*.jks
+*.keystore
+*.pepk
+keystore.properties
+local.properties

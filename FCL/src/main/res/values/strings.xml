@@ -1793,7 +1793,7 @@
 
     <!-- 棍木启动器 · 作者专属 -->
     <string name="author_title">Author Panel</string>
-    <string name="author_desc">Author-only console: edit launcher title, subtitle, version text, author name, announcement and passcode</string>
+    <string name="author_desc">Author-only console (stored locally on this device only): edit launcher title, subtitle, version text, author name, local announcement and passcode</string>
     <string name="author_code_title">Enter author passcode</string>
     <string name="author_code_hint">Passcode</string>
     <string name="author_code_wrong">Wrong passcode</string>
@@ -1849,4 +1849,8 @@
     <string name="oneclick_default">Restore defaults</string>
     <string name="oneclick_applied">Applied — restart the game to take effect</string>
     <string name="oneclick_no_version">No version selected — install or pick a Minecraft version first</string>
+
+    <string name="gunmu_upstream">Upstream: Fold Craft Launcher</string>
+    <string name="gunmu_update_title">Custom build</string>
+    <string name="gunmu_update_message">GunMu Launcher is a custom build: the upstream FCL update check is disabled.\nPlease visit the project GitHub Releases for new versions:\nhttps://github.com/GUNMUqdq/gunmu-launcher-android/releases</string>
 </resources>

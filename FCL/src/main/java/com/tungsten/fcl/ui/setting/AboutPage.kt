@@ -198,6 +198,7 @@ class AboutPage(context: Context?, id: Int) : FCLPage(context, id, R.layout.page
             LinkItem(R.string.about_launcher, "https://github.com/GUNMUqdq/gunmu-launcher-android"),
             LinkItem(R.string.about_developer, "https://github.com/GUNMUqdq"),
             LinkItem(R.string.about_source, "https://github.com/GUNMUqdq/gunmu-launcher-android"),
+            LinkItem(R.string.gunmu_upstream, "https://github.com/FCL-Team/FoldCraftLauncher"),
             LinkItem(R.string.legal_eula, null, LegalAgreement.Document.EULA),
             LinkItem(R.string.legal_privacy, null, LegalAgreement.Document.PRIVACY_POLICY)
         )

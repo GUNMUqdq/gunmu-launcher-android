@@ -1,3 +1,15 @@
+# 棍木启动器（GunMu Launcher）Android 版
+
+> **修改声明（GPL-3.0）**
+>
+> - 本项目基于 [FCL-Team/FoldCraftLauncher](https://github.com/FCL-Team/FoldCraftLauncher)（GPL-3.0）二次开发，并非原创项目；上游的 LICENSE、版权声明与第三方许可均原样保留在仓库中。
+> - 修改日期：2027-01-01 起；本项目源码：<https://github.com/GUNMUqdq/gunmu-launcher-android>
+> - 主要修改：独立包名 `com.gunmu.launcher` 与独立数据目录 `/GunMuLauncher`；棍木品牌与汉化文案；橙黑液态玻璃主题与调色板；顶部横向玻璃导航条；视频启动加载页；微软/游客登录页；本地音乐播放器与网页歌单；动态壁纸与壁纸中心；作者专属本地配置台；一键配置（仅内存/JVM/版本隔离预设，**不自动下载或安装任何整合包**）；使用新签名并为 CI 增加 tag 发布 Release 流程。
+> - 说明：「作者专属」里的公告/标题等仅保存在本机 SharedPreferences，不是远程公告或安全鉴权；本项目目前**不提供**整合包自动安装。
+> - 本项目未上架任何应用商店，也不代表 FCL-Team 或 HMCL 官方。
+
+---
+
 <div align="center">
     <img width="75" src="/FCL/src/main/res/drawable/img_app.png"></img>
 </div>
