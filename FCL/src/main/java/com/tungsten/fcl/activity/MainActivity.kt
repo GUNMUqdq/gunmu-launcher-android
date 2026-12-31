@@ -594,9 +594,16 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
     override fun onResume() {
         super.onResume()
         _uiManager?.onResume()
-        if (shouldPlayVideo() && !binding.videoView.isPlaying) {
-            binding.videoView.seekTo(videoPosition)
-            binding.videoView.start()
+        if (shouldPlayVideo()) {
+            val playing = try {
+                binding.videoView.isPlaying
+            } catch (_: Exception) {
+                false
+            }
+            if (!playing) {
+                // 从其他页面返回时 Surface 可能被系统回收、MediaPlayer 已释放，重新初始化动态壁纸
+                setupLiveBackground()
+            }
         }
     }
 
