@@ -27,9 +27,11 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.mio.ui.adapter.SpacingItemDecoration;
 import com.tungsten.fcl.R;
+import com.tungsten.fcl.activity.AuthorActivity;
 import com.tungsten.fcl.activity.MainActivity;
 import com.tungsten.fcl.activity.MusicActivity;
 import com.tungsten.fcl.activity.WallpaperActivity;
+import com.tungsten.fcl.util.AuthorConfig;
 import com.tungsten.fcl.databinding.PageSettingListBinding;
 import com.tungsten.fcl.setting.DownloadSource;
 import com.tungsten.fcl.upgrade.UpdateChecker;
@@ -99,6 +101,9 @@ public class LauncherSettingPage extends FCLPage implements LauncherSettingAdapt
     @Override
     public void onButtonClick(LauncherSettingTag tag) {
         switch (tag) {
+            case OPEN_AUTHOR:
+                promptAuthorCode();
+                break;
             case OPEN_MUSIC:
                 getContext().startActivity(new Intent(getContext(), MusicActivity.class));
                 break;
@@ -234,6 +239,25 @@ public class LauncherSettingPage extends FCLPage implements LauncherSettingAdapt
             default:
                 break;
         }
+    }
+
+    private void promptAuthorCode() {
+        android.widget.EditText edit = new android.widget.EditText(getContext());
+        edit.setSingleLine(true);
+        edit.setHint(R.string.author_code_hint);
+        edit.setPadding(40, 30, 40, 30);
+        new androidx.appcompat.app.AlertDialog.Builder(getContext())
+                .setTitle(R.string.author_code_title)
+                .setView(edit)
+                .setPositiveButton(R.string.dialog_positive, (dialog, which) -> {
+                    if (AuthorConfig.code(getContext()).equals(edit.getText().toString().trim())) {
+                        getContext().startActivity(new Intent(getContext(), AuthorActivity.class));
+                    } else {
+                        Toast.makeText(getContext(), R.string.author_code_wrong, Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .setNegativeButton(R.string.dialog_negative, null)
+                .show();
     }
 
     private void exportLog() {

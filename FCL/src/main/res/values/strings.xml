@@ -1790,4 +1790,23 @@
     <string name="login_offline">Guest login</string>
     <string name="login_offline_desc">Play offline, no official account needed</string>
     <string name="login_skip">Skip for now</string>
+
+    <!-- 棍木启动器 · 作者专属 -->
+    <string name="author_title">Author Panel</string>
+    <string name="author_desc">Author-only console: edit launcher title, subtitle, version text, author name, announcement and passcode</string>
+    <string name="author_code_title">Enter author passcode</string>
+    <string name="author_code_hint">Passcode</string>
+    <string name="author_code_wrong">Wrong passcode</string>
+    <string name="author_save">Save</string>
+    <string name="author_reset">Reset</string>
+    <string name="author_back">Back</string>
+    <string name="author_saved">Saved</string>
+    <string name="author_reset_done">Reset to default</string>
+    <string name="author_field_title">Launcher title</string>
+    <string name="author_field_subtitle">Subtitle</string>
+    <string name="author_field_version">Display version</string>
+    <string name="author_field_name">Author name</string>
+    <string name="author_field_ann_title">Announcement title</string>
+    <string name="author_field_ann_content">Announcement content</string>
+    <string name="author_field_code">Entry passcode</string>
 </resources>
