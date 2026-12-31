@@ -364,6 +364,7 @@ class SplashActivity : FCLActivity() {
             builder.name(versionId)
             builder.gameVersion(versionId)
             val task = builder.buildAsync()
+            setStatus(getString(R.string.splash_download_installing))
             val pane = TaskDialog(this, TaskCancellationAction { dlg -> dlg.dismiss() })
             pane.setTitle(getString(R.string.splash_download_installing))
             Schedulers.androidUIThread().execute {
@@ -387,10 +388,29 @@ class SplashActivity : FCLActivity() {
                             } else {
                                 val e = executor.exception
                                 if (e != null) {
+                                    runCatching {
+                                        Logging.LOG.log(Level.WARNING, "Splash download Minecraft failed", e)
+                                    }
+                                    val detail = buildString {
+                                        append(getString(R.string.splash_download_failed))
+                                        append("\n")
+                                        append(e.javaClass.name)
+                                        if (e.message != null) append(": ").append(e.message)
+                                        var cause = e.cause
+                                        var depth = 0
+                                        while (cause != null && depth < 2) {
+                                            append("\nCaused by: ").append(cause.javaClass.name)
+                                            if (cause.message != null) append(": ").append(cause.message)
+                                            cause = cause.cause
+                                            depth++
+                                        }
+                                        append("\n")
+                                        append(e.stackTrace.take(6).joinToString("\n") { "  at $it" })
+                                    }
                                     FCLAlertDialog.Builder(this@SplashActivity).apply {
                                         setAlertLevel(FCLAlertDialog.AlertLevel.ALERT)
                                         setCancelable(false)
-                                        setMessage(getString(R.string.splash_download_failed) + "\n" + e.message)
+                                        setMessage(detail)
                                         setNegativeButton(getString(com.tungsten.fcl.R.string.dialog_positive)) { onDone() }
                                         create().show()
                                     }
