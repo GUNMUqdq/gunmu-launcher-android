@@ -8,6 +8,7 @@ import androidx.core.app.ActivityOptionsCompat
 import androidx.core.content.edit
 import com.tungsten.fcl.R
 import com.tungsten.fcl.setting.Accounts
+import com.tungsten.fcl.util.AuthorConfig
 import com.tungsten.fcl.ui.account.CreateAccountDialog
 import com.tungsten.fclcore.fakefx.beans.InvalidationListener
 import com.tungsten.fcllibrary.component.FCLActivity
@@ -29,6 +30,8 @@ class LoginActivity : FCLActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_login)
         btnMute = findViewById(R.id.login_mute)
+        findViewById<android.widget.TextView>(R.id.login_brand_title).text = AuthorConfig.title(this)
+        findViewById<android.widget.TextView>(R.id.login_brand_subtitle).text = AuthorConfig.subtitle(this)
         setupVideo()
         updateMuteLabel()
         btnMute.setOnClickListener {

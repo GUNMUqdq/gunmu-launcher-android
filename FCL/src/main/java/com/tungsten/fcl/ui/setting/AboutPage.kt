@@ -12,6 +12,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.mio.ui.adapter.SpacingItemDecoration
 import com.mio.util.openLink
 import com.tungsten.fcl.R
+import com.tungsten.fcl.util.AuthorConfig
 import com.tungsten.fcl.databinding.ItemAboutBinding
 import com.tungsten.fcl.databinding.ItemAboutDescBinding
 import com.tungsten.fcl.databinding.PageSettingListBinding
@@ -170,7 +171,14 @@ class AboutPage(context: Context?, id: Int) : FCLPage(context, id, R.layout.page
                 holder.itemView.setOnClickListener {
                     onLinkClick(holder.bindingAdapterPosition - 1)
                 }
-                ItemAboutBinding.bind(holder.itemView).title.setText(LINKS[position - 1].titleRes)
+                val ctx = holder.itemView.context
+                val resId = LINKS[position - 1].titleRes
+                val label = when (resId) {
+                    R.string.about_launcher -> AuthorConfig.title(ctx)
+                    R.string.about_developer -> AuthorConfig.author(ctx)
+                    else -> ctx.getString(resId)
+                }
+                ItemAboutBinding.bind(holder.itemView).title.setText(label)
             }
         }
 

@@ -1637,4 +1637,23 @@
     <string name="login_offline">游客登录</string>
     <string name="login_offline_desc">离线游玩，无需正版账号</string>
     <string name="login_skip">暂不登录，先逛逛</string>
+
+    <!-- 棍木启动器 · 作者专属 -->
+    <string name="author_title">作者专属</string>
+    <string name="author_desc">作者专属控制台：修改启动器标题、副标题、版本号显示、作者名、公告与进入口令</string>
+    <string name="author_code_title">输入作者口令</string>
+    <string name="author_code_hint">口令</string>
+    <string name="author_code_wrong">口令错误</string>
+    <string name="author_save">保存</string>
+    <string name="author_reset">恢复默认</string>
+    <string name="author_back">返回</string>
+    <string name="author_saved">已保存</string>
+    <string name="author_reset_done">已恢复默认</string>
+    <string name="author_field_title">启动器标题</string>
+    <string name="author_field_subtitle">副标题</string>
+    <string name="author_field_version">版本号显示</string>
+    <string name="author_field_name">作者名</string>
+    <string name="author_field_ann_title">公告标题</string>
+    <string name="author_field_ann_content">公告内容</string>
+    <string name="author_field_code">进入口令</string>
 </resources>

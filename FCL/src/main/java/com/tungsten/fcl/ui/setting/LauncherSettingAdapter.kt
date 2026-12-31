@@ -37,6 +37,7 @@ enum class LauncherSettingTag {
     REQUEST_AUDIO,
     OPEN_MUSIC,
     OPEN_WALLPAPER,
+    OPEN_AUTHOR,
     CLEAR_MOD_CACHE,
     THEME_COLOR_RESET,
     THEME_COLOR_FETCH,
@@ -148,6 +149,11 @@ class LauncherSettingAdapter(
         )
         val uiScaleList = UiScale.SCALES.map { "$it%" }
         return listOf(
+            Row.ButtonRow(
+                R.string.author_title,
+                listOf(Triple(0, R.string.settings_open, LauncherSettingTag.OPEN_AUTHOR)),
+                R.string.author_desc,
+            ),
             Row.ButtonRow(
                 R.string.music_title,
                 listOf(Triple(0, R.string.settings_open, LauncherSettingTag.OPEN_MUSIC)),

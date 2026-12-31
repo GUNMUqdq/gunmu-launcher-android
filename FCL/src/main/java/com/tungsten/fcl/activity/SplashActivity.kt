@@ -37,6 +37,7 @@ import com.tungsten.fcl.setting.Controllers
 import com.tungsten.fcl.setting.DownloadProviders
 import com.tungsten.fcl.setting.Profiles
 import com.tungsten.fcl.ui.TaskDialog
+import com.tungsten.fcl.util.AuthorConfig
 import com.tungsten.fcl.util.TaskCancellationAction
 import com.tungsten.fclcore.download.ComponentRemoteVersion
 import com.tungsten.fclcore.game.GameComponentType
@@ -200,7 +201,9 @@ class SplashActivity : FCLActivity() {
     // ================= 棍木启动器：三角洲风格加载页 / 一键下载 =================
 
     private fun setupSplashUi() {
-        binding.splashVersion.text = getString(R.string.app_version)
+        binding.splashBrandTitle.text = AuthorConfig.title(this)
+        binding.splashBrandSubtitle.text = AuthorConfig.subtitle(this)
+        binding.splashVersion.text = AuthorConfig.version(this)
         setupSplashVideo()
         updateSplashMuteLabel()
         binding.splashMute.setOnClickListener {
