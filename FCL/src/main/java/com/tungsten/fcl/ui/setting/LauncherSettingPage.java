@@ -30,6 +30,7 @@ import com.tungsten.fcl.R;
 import com.tungsten.fcl.activity.AuthorActivity;
 import com.tungsten.fcl.activity.FeedbackActivity;
 import com.tungsten.fcl.activity.MainActivity;
+import com.tungsten.fcl.activity.ModpackImportActivity;
 import com.tungsten.fcl.activity.MusicActivity;
 import com.tungsten.fcl.activity.WallpaperActivity;
 import com.tungsten.fcl.util.AuthorConfig;
