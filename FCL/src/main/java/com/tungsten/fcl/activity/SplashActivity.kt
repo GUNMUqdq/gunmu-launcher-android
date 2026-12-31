@@ -289,7 +289,7 @@ class SplashActivity : FCLActivity() {
 
     private fun promptDownloadIfNeeded(onDone: () -> Unit) {
         val noGame = try {
-            Profiles.getSelectedProfile().getRepository().getVersions().isEmpty()
+            Profiles.getSelectedProfile().repository.getVersions().isEmpty()
         } catch (_: Exception) {
             false
         }
@@ -365,10 +365,10 @@ class SplashActivity : FCLActivity() {
             builder.gameVersion(versionId)
             val task = builder.buildAsync()
                 .whenComplete {
-                    runCatching { Profiles.getSelectedProfile().getRepository().refreshVersions() }
+                    runCatching { Profiles.getSelectedProfile().repository.refreshVersions() }
                 }
                 .thenRunAsync(Schedulers.androidUIThread()) {
-                    runCatching { Profiles.getSelectedProfile().setSelectedVersion(versionId) }
+                    runCatching { Profiles.getSelectedProfile().selectedVersion = versionId }
                 }
             val pane = TaskDialog(this, TaskCancellationAction { dlg -> dlg.dismiss() })
             pane.setTitle(getString(R.string.splash_download_installing))
