@@ -1656,4 +1656,12 @@
     <string name="author_field_ann_title">公告标题</string>
     <string name="author_field_ann_content">公告内容</string>
     <string name="author_field_code">进入口令</string>
+
+    <!-- 棍木启动器 · 顶部导航 -->
+    <string name="top_home">主页</string>
+    <string name="top_manage">管理</string>
+    <string name="top_download">下载</string>
+    <string name="top_controller">控制</string>
+    <string name="top_multiplayer">联机</string>
+    <string name="top_setting">设置</string>
 </resources>
