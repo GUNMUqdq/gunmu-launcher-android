@@ -1724,4 +1724,24 @@
     <string name="quark_promo_message">This is your %1$dth game launch!\n\nIf FCL has been helpful to you, feel free to take a moment to open Quark Drive, sign up or log in and tap the Save to Drive button (no download needed). It would mean a lot to us. Thank you so much!</string>
     <string name="quark_promo_open">Open Quark Drive</string>
     <string name="quark_promo_start">Start Game</string>
+
+    <!-- 棍木启动器 · 音乐播放器 -->
+    <string name="music_title">Music Player</string>
+    <string name="music_back">Back</string>
+    <string name="music_now_playing">NOW PLAYING</string>
+    <string name="music_playlist">Playlist</string>
+    <string name="music_playlist_count">Playlist (%1$d)</string>
+    <string name="music_not_playing">Nothing playing</string>
+    <string name="music_empty">No local music found\nPut some audio files on your phone and reopen this page</string>
+    <string name="music_scanning">Scanning local music…</string>
+    <string name="music_unknown_title">Unknown title</string>
+    <string name="music_unknown_artist">Unknown artist</string>
+    <string name="music_permission_needed">Audio permission is required to read local music</string>
+    <string name="music_play">Play</string>
+    <string name="music_pause">Pause</string>
+    <string name="music_previous">Previous</string>
+    <string name="music_next">Next</string>
+    <string name="music_stop">Close</string>
+    <string name="music_channel_name">Music playback</string>
+    <string name="music_channel_desc">Music playback controls</string>
 </resources>

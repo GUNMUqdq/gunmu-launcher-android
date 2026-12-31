@@ -2,6 +2,7 @@ package com.tungsten.fcl.ui.main;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.Intent;
 import android.view.View;
 
 import androidx.annotation.NonNull;
@@ -15,6 +16,7 @@ import com.mio.skin.SkinViewer;
 import static com.mio.skin.SkinAnimationsKt.restoreSkinSettings;
 import static com.mio.skin.SkinAnimationsKt.saveSkinSettings;
 import com.tungsten.fcl.R;
+import com.tungsten.fcl.activity.MusicActivity;
 import com.tungsten.fcl.setting.Accounts;
 import com.tungsten.fclcore.auth.Account;
 import com.tungsten.fclcore.fakefx.beans.InvalidationListener;
@@ -68,6 +70,12 @@ public class MainUI extends FCLCommonUI implements View.OnClickListener {
         hide = findViewById(R.id.hide);
         ThemeEngine.getInstance().registerEvent(announcementLayout, () -> announcementLayout.getBackground().setTint(ThemeEngine.getInstance().getTheme().getColor()));
         hide.setOnClickListener(this);
+
+        // 棍木启动器：主页左下角「音乐播放器」入口
+        findViewById(R.id.music).setOnClickListener(v -> {
+            Context context = getContext();
+            context.startActivity(new Intent(context, MusicActivity.class));
+        });
 
         skinViewer = findViewById(R.id.skin_viewer);
         renderer = new SkinRenderer(getContext());
