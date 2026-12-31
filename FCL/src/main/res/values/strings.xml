@@ -1767,4 +1767,27 @@
     <string name="wallpaper_settings_desc">Open Wallpaper Center (built-in wallpapers, live wallpaper mute)</string>
     <string name="music_web_netease">NetEase Playlist</string>
     <string name="music_web_qq">QQ Music</string>
+
+    <!-- 棍木启动器 · 启动页 / 登录页 / 一键下载 -->
+    <string name="splash_mute_on">Sound: on</string>
+    <string name="splash_mute_off">Sound: off</string>
+    <string name="splash_status_checking">Checking environment…</string>
+    <string name="splash_status_prepare">Preparing environment…</string>
+    <string name="splash_status_fetch_versions">Fetching versions…</string>
+    <string name="splash_status_launch">Starting launcher…</string>
+    <string name="splash_download_title">Minecraft isn\'t installed yet</string>
+    <string name="splash_download_message">Want me to download Minecraft for you now? Pick a version and it will be installed automatically.</string>
+    <string name="splash_download_yes">Download</string>
+    <string name="splash_download_later">Later</string>
+    <string name="splash_choose_version">Choose a Minecraft version</string>
+    <string name="splash_download_installing">Downloading Minecraft…</string>
+    <string name="splash_download_done">Minecraft installed!</string>
+    <string name="splash_download_failed">Download failed</string>
+    <string name="login_title">Sign in</string>
+    <string name="login_subtitle">Sign in to start playing</string>
+    <string name="login_microsoft">Microsoft account</string>
+    <string name="login_microsoft_desc">Official account · Recommended</string>
+    <string name="login_offline">Guest login</string>
+    <string name="login_offline_desc">Play offline, no official account needed</string>
+    <string name="login_skip">Skip for now</string>
 </resources>

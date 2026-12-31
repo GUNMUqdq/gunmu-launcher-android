@@ -5,11 +5,16 @@ import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
+import android.media.MediaPlayer
+import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.provider.Settings
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.core.app.ActivityCompat
 import androidx.core.app.ActivityOptionsCompat
 import androidx.core.content.ContextCompat
@@ -26,8 +31,18 @@ import com.tungsten.fcl.R
 import com.tungsten.fcl.databinding.ActivitySplashBinding
 import com.tungsten.fcl.fragment.EulaFragment
 import com.tungsten.fcl.fragment.RuntimeFragment
+import com.tungsten.fcl.setting.Accounts
 import com.tungsten.fcl.setting.ConfigHolder
 import com.tungsten.fcl.setting.Controllers
+import com.tungsten.fcl.setting.DownloadProviders
+import com.tungsten.fcl.setting.Profiles
+import com.tungsten.fcl.ui.TaskDialog
+import com.tungsten.fcl.util.TaskCancellationAction
+import com.tungsten.fclcore.download.ComponentRemoteVersion
+import com.tungsten.fclcore.game.GameComponentType
+import com.tungsten.fclcore.task.Schedulers
+import com.tungsten.fclcore.task.TaskExecutor
+import com.tungsten.fclcore.task.TaskListener
 import com.tungsten.fcl.util.LegalAgreement
 import com.tungsten.fcl.util.RuntimeUtils
 import com.tungsten.fclauncher.utils.FCLPath
@@ -59,6 +74,8 @@ class SplashActivity : FCLActivity() {
     var jna: Boolean = false
     lateinit var binding: ActivitySplashBinding
     private lateinit var sharedPreferences: SharedPreferences
+    private var splashPlayer: MediaPlayer? = null
+    private var progressAnimating = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -69,6 +86,7 @@ class SplashActivity : FCLActivity() {
         ImageUtil.loadInto(
             binding.background, ThemeEngine.getInstance().getTheme().getBackground(this)
         )
+        setupSplashUi()
         // 启动流程第一步：确认用户协议与隐私政策。同意前不申请权限、不联网
         if (LegalAgreement.isAccepted(this)) {
             showStorageNotice()
@@ -124,11 +142,14 @@ class SplashActivity : FCLActivity() {
 
     private fun init() {
         lifecycleScope.launch {
+            setStatus(getString(R.string.splash_status_prepare))
+            setProgress(25f)
             async(Dispatchers.IO) {
                 FCLPath.loadPaths(this@SplashActivity)
                 Logging.start(Paths.get(FCLPath.LOG_DIR))
                 initState()
             }.await()
+            setProgress(60f)
             if (lwjgl && cacio && cacio17 && java8 && java17 && java21 && java25 && jna) {
                 enterLauncher()
             } else {
@@ -138,6 +159,10 @@ class SplashActivity : FCLActivity() {
     }
 
     fun start() {
+        // 运行库缺失：显示原生安装页，隐藏三角洲风格的加载覆盖层
+        listOf(binding.splashBrand, binding.splashTopRight, binding.splashStatus, binding.splashPercent).forEach {
+            it.visibility = android.view.View.GONE
+        }
         // init 协程可能在 Activity 转后台（onSaveInstanceState 之后）才恢复，Splash 流程无需保留事务状态，允许状态丢失。
         // 用户协议与隐私政策已在启动流程最前面确认，这里直接进入运行库安装
         supportFragmentManager.beginTransaction()
@@ -165,12 +190,247 @@ class SplashActivity : FCLActivity() {
                     }
                 }
             }
+            setStatus(getString(R.string.splash_status_launch))
+            animateProgressToFull {
+                promptDownloadIfNeeded { openMainOrLogin() }
+            }
+        }
+    }
+
+    // ================= 棍木启动器：三角洲风格加载页 / 一键下载 =================
+
+    private fun setupSplashUi() {
+        binding.splashVersion.text = getString(R.string.app_version)
+        setupSplashVideo()
+        updateSplashMuteLabel()
+        binding.splashMute.setOnClickListener {
+            val next = !isSplashMuted()
+            sharedPreferences.edit { putBoolean("videoBackgroundMuted", next) }
+            applySplashMute()
+        }
+        setStatus(getString(R.string.splash_status_checking))
+        setProgress(0f)
+    }
+
+    private fun setupSplashVideo() {
+        try {
+            binding.splashVideo.setVideoURI(
+                Uri.parse("android.resource://$packageName/${R.raw.gunmu_default_wallpaper}")
+            )
+            binding.splashVideo.setOnPreparedListener { mp ->
+                splashPlayer = mp
+                mp.isLooping = true
+                fitSplashVideo(mp.videoWidth, mp.videoHeight)
+                applySplashMute()
+                binding.splashVideo.start()
+            }
+            binding.splashVideo.setOnErrorListener { _, _, _ -> true }
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun fitSplashVideo(videoWidth: Int, videoHeight: Int) {
+        if (videoWidth <= 0 || videoHeight <= 0) return
+        val dm = resources.displayMetrics
+        val pw = dm.widthPixels
+        val ph = dm.heightPixels
+        val scale = maxOf(pw.toFloat() / videoWidth, ph.toFloat() / videoHeight)
+        val lp = binding.splashVideo.layoutParams
+        lp.width = (videoWidth * scale).toInt()
+        lp.height = (videoHeight * scale).toInt()
+        binding.splashVideo.layoutParams = lp
+        binding.splashVideo.translationX = (pw - lp.width) / 2f
+        binding.splashVideo.translationY = (ph - lp.height) / 2f
+    }
+
+    private fun isSplashMuted(): Boolean = sharedPreferences.getBoolean("videoBackgroundMuted", true)
+
+    private fun updateSplashMuteLabel() {
+        binding.splashMute.text =
+            getString(if (isSplashMuted()) R.string.splash_mute_off else R.string.splash_mute_on)
+    }
+
+    private fun applySplashMute() {
+        splashPlayer?.let {
+            try {
+                val vol = if (isSplashMuted()) 0f else 0.8f
+                it.setVolume(vol, vol)
+            } catch (_: Exception) {
+                splashPlayer = null
+            }
+        }
+        updateSplashMuteLabel()
+    }
+
+    private fun setStatus(text: String) {
+        binding.splashStatus.text = text
+    }
+
+    private fun setProgress(value: Float) {
+        binding.splashPercent.text = String.format(Locale.US, "%.1f%%", value.coerceIn(0f, 100f))
+    }
+
+    private fun animateProgressToFull(onEnd: () -> Unit) {
+        if (progressAnimating) return
+        progressAnimating = true
+        val handler = Handler(Looper.getMainLooper())
+        val start = System.currentTimeMillis()
+        val duration = 650L
+        val from = 60f
+        val runnable = object : Runnable {
+            override fun run() {
+                val t = ((System.currentTimeMillis() - start).toFloat() / duration).coerceIn(0f, 1f)
+                setProgress(from + (100f - from) * t)
+                if (t < 1f) handler.postDelayed(this, 30L) else onEnd()
+            }
+        }
+        handler.post(runnable)
+    }
+
+    private fun promptDownloadIfNeeded(onDone: () -> Unit) {
+        val noGame = try {
+            Profiles.getSelectedProfile().getRepository().getVersions().isEmpty()
+        } catch (_: Exception) {
+            false
+        }
+        if (!noGame) {
+            onDone()
+            return
+        }
+        FCLAlertDialog.Builder(this).apply {
+            setCancelable(false)
+            setAlertLevel(FCLAlertDialog.AlertLevel.INFO)
+            setTitle(getString(R.string.splash_download_title))
+            setMessage(getString(R.string.splash_download_message))
+            setPositiveButton(getString(R.string.splash_download_yes)) { showVersionPicker(onDone) }
+            setNegativeButton(getString(R.string.splash_download_later)) { onDone() }
+            create().show()
+        }
+    }
+
+    private fun showVersionPicker(onDone: () -> Unit) {
+        setStatus(getString(R.string.splash_status_fetch_versions))
+        try {
+            val versionList = DownloadProviders.getDownloadProvider()
+                .getVersionList(GameComponentType.GAME)
+            val showList = {
+                try {
+                    val versions = versionList.getVersions("")
+                        .filterIsInstance<ComponentRemoteVersion>()
+                        .filter { it.getVersionType() == ComponentRemoteVersion.Type.RELEASE }
+                        .sorted()
+                        .map { it.getGameVersion() }
+                        .distinct()
+                        .take(120)
+                    if (versions.isEmpty()) {
+                        Toast.makeText(this, R.string.splash_download_failed, Toast.LENGTH_SHORT).show()
+                        onDone()
+                    } else {
+                        AlertDialog.Builder(this)
+                            .setTitle(R.string.splash_choose_version)
+                            .setSingleChoiceItems(versions.toTypedArray(), -1) { dialog, which ->
+                                dialog.dismiss()
+                                installVanillaVersion(versions[which], onDone)
+                            }
+                            .setNegativeButton(R.string.splash_download_later) { _, _ -> onDone() }
+                            .setOnCancelListener { onDone() }
+                            .show()
+                    }
+                } catch (_: Exception) {
+                    onDone()
+                }
+            }
+            if (versionList.isLoaded()) {
+                showList()
+            } else {
+                versionList.refreshAsync("").whenComplete(Schedulers.androidUIThread()) { ex: Exception? ->
+                    if (ex != null) {
+                        Toast.makeText(this, R.string.splash_download_failed, Toast.LENGTH_SHORT).show()
+                        onDone()
+                    } else {
+                        showList()
+                    }
+                }.start()
+            }
+        } catch (_: Exception) {
+            onDone()
+        }
+    }
+
+    private fun installVanillaVersion(versionId: String, onDone: () -> Unit) {
+        try {
+            val profile = Profiles.getSelectedProfile()
+            val builder = profile.getDependency().gameBuilder()
+            builder.name(versionId)
+            builder.gameVersion(versionId)
+            val task = builder.buildAsync()
+                .whenComplete {
+                    runCatching { Profiles.getSelectedProfile().getRepository().refreshVersions() }
+                }
+                .thenRunAsync(Schedulers.androidUIThread()) {
+                    runCatching { Profiles.getSelectedProfile().setSelectedVersion(versionId) }
+                }
+            val pane = TaskDialog(this, TaskCancellationAction { dlg -> dlg.dismiss() })
+            pane.setTitle(getString(R.string.splash_download_installing))
+            Schedulers.androidUIThread().execute {
+                val executor = task.executor(object : TaskListener() {
+                    override fun onStop(success: Boolean, executor: TaskExecutor) {
+                        Schedulers.androidUIThread().execute {
+                            runCatching { pane.dismiss() }
+                            if (isFinishing || isDestroyed) return@execute
+                            if (success) {
+                                FCLAlertDialog.Builder(this@SplashActivity).apply {
+                                    setAlertLevel(FCLAlertDialog.AlertLevel.INFO)
+                                    setCancelable(false)
+                                    setMessage(getString(R.string.splash_download_done))
+                                    setPositiveButton(getString(com.tungsten.fcl.R.string.dialog_positive)) { onDone() }
+                                    create().show()
+                                }
+                            } else {
+                                val e = executor.exception
+                                if (e != null) {
+                                    FCLAlertDialog.Builder(this@SplashActivity).apply {
+                                        setAlertLevel(FCLAlertDialog.AlertLevel.ALERT)
+                                        setCancelable(false)
+                                        setMessage(getString(R.string.splash_download_failed) + "\n" + e.message)
+                                        setNegativeButton(getString(com.tungsten.fcl.R.string.dialog_positive)) { onDone() }
+                                        create().show()
+                                    }
+                                } else {
+                                    onDone()
+                                }
+                            }
+                        }
+                    }
+                })
+                pane.setExecutor(executor)
+                pane.show()
+                executor.start()
+            }
+        } catch (e: Exception) {
+            Toast.makeText(this, getString(R.string.splash_download_failed) + ": " + e.message, Toast.LENGTH_LONG).show()
+            onDone()
+        }
+    }
+
+    private fun openMainOrLogin() {
+        val noAccount = try {
+            Accounts.getAccounts().isEmpty()
+        } catch (_: Exception) {
+            false
+        }
+        if (noAccount) {
+            startActivity(
+                Intent(this@SplashActivity, LoginActivity::class.java),
+                ActivityOptionsCompat.makeCustomAnimation(this@SplashActivity, 0, 0).toBundle()
+            )
+        } else {
             startActivity(
                 handleModpack(Intent(this@SplashActivity, MainActivity::class.java)),
                 ActivityOptionsCompat.makeCustomAnimation(this@SplashActivity, 0, 0).toBundle()
             )
-            finish()
         }
+        finish()
     }
 
     private fun handleModpack(newIntent: Intent): Intent {
