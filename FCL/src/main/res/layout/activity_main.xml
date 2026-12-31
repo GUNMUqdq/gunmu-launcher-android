@@ -24,6 +24,7 @@
         android:id="@+id/left_menu"
         android:layout_width="wrap_content"
         android:layout_height="0dp"
+        android:visibility="gone"
         android:background="@drawable/bg_game_menu"
         android:clipChildren="false"
         android:clipToPadding="false"
@@ -335,12 +336,217 @@
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 
+
+    <!-- 棍木启动器：顶部横向液态玻璃导航条 -->
+    <LinearLayout
+        android:id="@+id/top_menu"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/bg_top_menu_glass"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="5dp"
+        app:layout_constraintEnd_toStartOf="@id/right_menu"
+        app:layout_constraintHorizontal_bias="0.5"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+            <LinearLayout
+                android:id="@+id/top_home"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_top_item"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="11dp"
+                android:paddingTop="8dp"
+                android:paddingEnd="11dp"
+                android:paddingBottom="8dp">
+
+                <ImageView
+                    android:id="@+id/top_home_icon"
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_baseline_home_24" />
+
+                <TextView
+                    android:id="@+id/top_home_text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="5dp"
+                    android:text="@string/top_home"
+                    android:textColor="#E6FFFFFF"
+                    android:textSize="12sp" />
+            </LinearLayout>
+            <LinearLayout
+                android:id="@+id/top_manage"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_top_item"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="11dp"
+                android:paddingTop="8dp"
+                android:paddingEnd="11dp"
+                android:paddingBottom="8dp"        android:layout_marginStart="4dp"
+>
+
+                <ImageView
+                    android:id="@+id/top_manage_icon"
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_baseline_build_24" />
+
+                <TextView
+                    android:id="@+id/top_manage_text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="5dp"
+                    android:text="@string/top_manage"
+                    android:textColor="#E6FFFFFF"
+                    android:textSize="12sp" />
+            </LinearLayout>
+            <LinearLayout
+                android:id="@+id/top_download"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_top_item"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="11dp"
+                android:paddingTop="8dp"
+                android:paddingEnd="11dp"
+                android:paddingBottom="8dp"        android:layout_marginStart="4dp"
+>
+
+                <ImageView
+                    android:id="@+id/top_download_icon"
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_baseline_cloud_download_24" />
+
+                <TextView
+                    android:id="@+id/top_download_text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="5dp"
+                    android:text="@string/top_download"
+                    android:textColor="#E6FFFFFF"
+                    android:textSize="12sp" />
+            </LinearLayout>
+            <LinearLayout
+                android:id="@+id/top_controller"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_top_item"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="11dp"
+                android:paddingTop="8dp"
+                android:paddingEnd="11dp"
+                android:paddingBottom="8dp"        android:layout_marginStart="4dp"
+>
+
+                <ImageView
+                    android:id="@+id/top_controller_icon"
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_baseline_videogame_asset_24" />
+
+                <TextView
+                    android:id="@+id/top_controller_text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="5dp"
+                    android:text="@string/top_controller"
+                    android:textColor="#E6FFFFFF"
+                    android:textSize="12sp" />
+            </LinearLayout>
+            <LinearLayout
+                android:id="@+id/top_multiplayer"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_top_item"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="11dp"
+                android:paddingTop="8dp"
+                android:paddingEnd="11dp"
+                android:paddingBottom="8dp"        android:layout_marginStart="4dp"
+>
+
+                <ImageView
+                    android:id="@+id/top_multiplayer_icon"
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_outline_account_tree_24" />
+
+                <TextView
+                    android:id="@+id/top_multiplayer_text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="5dp"
+                    android:text="@string/top_multiplayer"
+                    android:textColor="#E6FFFFFF"
+                    android:textSize="12sp" />
+            </LinearLayout>
+            <LinearLayout
+                android:id="@+id/top_setting"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_top_item"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="11dp"
+                android:paddingTop="8dp"
+                android:paddingEnd="11dp"
+                android:paddingBottom="8dp"        android:layout_marginStart="4dp"
+>
+
+                <ImageView
+                    android:id="@+id/top_setting_icon"
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_baseline_settings_24" />
+
+                <TextView
+                    android:id="@+id/top_setting_text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="5dp"
+                    android:text="@string/top_setting"
+                    android:textColor="#E6FFFFFF"
+                    android:textSize="12sp" />
+            </LinearLayout>
+        </LinearLayout>
+
     <androidx.viewpager2.widget.ViewPager2
         android:id="@+id/ui_layout"
         android:layout_width="0dp"
-        android:layout_height="match_parent"
+        android:layout_height="0dp"
+        app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toStartOf="@id/right_menu"
-        app:layout_constraintStart_toEndOf="@+id/left_menu" />
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/top_menu" />
 
     <com.tungsten.fcllibrary.component.view.FCLDynamicIsland
         android:id="@+id/title"

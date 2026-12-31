@@ -282,6 +282,7 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
                 uiManager.init()
                 // 滑动切换页面时同步左侧菜单高亮与标题（复用 setSelected 触发 onSelect 的机制）
                 uiManager.pageSelectedListener = { position ->
+                    updateTopMenu(position)
                     when (position) {
                         0 -> {
                             refreshMenuView(home)
@@ -346,6 +347,7 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
                     shareLogFile(this@MainActivity, FCLPath.getLatestGameLog())
                     true
                 }
+                setupTopMenu()
                 back.setOnClickListener(this@MainActivity)
                 back.setOnLongClickListener {
                     startActivity(Intent(this@MainActivity, ShellActivity::class.java))
@@ -891,6 +893,43 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
                 rightMenuContent.animate().translationY(0f).setDuration(200).start()
             }
             downloadPanelOpen = false
+        }
+    }
+
+    private var topItems: List<Triple<View, android.widget.ImageView, android.widget.TextView>> = emptyList()
+
+    /** 棍木启动器：顶部横向玻璃导航条，与原有菜单选中/翻页逻辑联动 */
+    private fun setupTopMenu() {
+        val mapping = listOf(
+            Triple(R.id.top_home, R.id.top_home_icon, R.id.top_home_text),
+            Triple(R.id.top_manage, R.id.top_manage_icon, R.id.top_manage_text),
+            Triple(R.id.top_download, R.id.top_download_icon, R.id.top_download_text),
+            Triple(R.id.top_controller, R.id.top_controller_icon, R.id.top_controller_text),
+            Triple(R.id.top_multiplayer, R.id.top_multiplayer_icon, R.id.top_multiplayer_text),
+            Triple(R.id.top_setting, R.id.top_setting_icon, R.id.top_setting_text)
+        )
+        topItems = mapping.map { (itemId, iconId, textId) ->
+            Triple(
+                findViewById<View>(itemId),
+                findViewById<android.widget.ImageView>(iconId),
+                findViewById<android.widget.TextView>(textId)
+            )
+        }
+        val menus = listOf(home, manage, download, controller, multiplayer, setting)
+        topItems.forEachIndexed { index, (item, _, _) ->
+            item.setOnClickListener { menus[index].performClick() }
+        }
+        updateTopMenu(0)
+    }
+
+    private fun updateTopMenu(position: Int) {
+        if (topItems.isEmpty()) return
+        topItems.forEachIndexed { index, (item, icon, text) ->
+            val selected = index == position
+            item.setBackgroundResource(if (selected) R.drawable.bg_top_item_selected else R.drawable.bg_top_item)
+            val tint = if (selected) Color.WHITE else Color.argb(0xE6, 255, 255, 255)
+            icon.setColorFilter(tint)
+            text.setTextColor(tint)
         }
     }
 

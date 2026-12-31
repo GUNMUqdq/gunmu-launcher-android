@@ -1809,4 +1809,12 @@
     <string name="author_field_ann_title">Announcement title</string>
     <string name="author_field_ann_content">Announcement content</string>
     <string name="author_field_code">Entry passcode</string>
+
+    <!-- 棍木启动器 · 顶部导航 -->
+    <string name="top_home">Home</string>
+    <string name="top_manage">Manage</string>
+    <string name="top_download">Download</string>
+    <string name="top_controller">Control</string>
+    <string name="top_multiplayer">Multiplayer</string>
+    <string name="top_setting">Settings</string>
 </resources>
