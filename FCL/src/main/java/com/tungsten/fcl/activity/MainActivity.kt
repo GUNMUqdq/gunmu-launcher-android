@@ -1352,13 +1352,64 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
         return File(FCLPath.LIVE_BACKGROUND_PATH).exists()
     }
 
+    /** 首次启动/恢复默认时，把内置视频复制成默认动态壁纸 */
+    fun ensureDefaultLiveWallpaper() {
+        if (sharedPreferences.getBoolean("gunmu_default_live_ready", false)) return
+        try {
+            val dest = File(FCLPath.LIVE_BACKGROUND_PATH)
+            if (!dest.exists()) {
+                dest.parentFile?.mkdirs()
+                resources.openRawResource(R.raw.gunmu_default_wallpaper).use { input ->
+                    dest.outputStream().use { output -> input.copyTo(output) }
+                }
+            }
+            sharedPreferences.edit().putBoolean("gunmu_default_live_ready", true).apply()
+        } catch (_: Exception) {
+        }
+    }
+
+    /** 恢复默认动态壁纸（壁纸中心调用） */
+    fun restoreDefaultLiveWallpaper() {
+        try {
+            sharedPreferences.edit().putBoolean("gunmu_default_live_ready", false).apply()
+            File(FCLPath.LIVE_BACKGROUND_PATH).delete()
+        } catch (_: Exception) {
+        }
+        setupLiveBackground()
+    }
+
+    /** 动态壁纸是否静音（默认静音） */
+    fun isLiveWallpaperMuted(): Boolean = sharedPreferences.getBoolean("videoBackgroundMuted", true)
+
+    fun setLiveWallpaperMuted(muted: Boolean) {
+        sharedPreferences.edit().putBoolean("videoBackgroundMuted", muted).apply()
+        setLiveBackgroundVolume()
+    }
+
+    /** 按屏幕铺满裁剪（centerCrop）视频画面，避免宽屏出现黑边 */
+    private fun fitVideoToScreen(videoWidth: Int, videoHeight: Int) {
+        if (videoWidth <= 0 || videoHeight <= 0) return
+        val dm = resources.displayMetrics
+        val pw = dm.widthPixels
+        val ph = dm.heightPixels
+        val scale = maxOf(pw.toFloat() / videoWidth, ph.toFloat() / videoHeight)
+        val lp = binding.videoView.layoutParams
+        lp.width = (videoWidth * scale).toInt()
+        lp.height = (videoHeight * scale).toInt()
+        binding.videoView.layoutParams = lp
+        binding.videoView.translationX = (pw - lp.width) / 2f
+        binding.videoView.translationY = (ph - lp.height) / 2f
+    }
+
     fun setupLiveBackground() {
+        ensureDefaultLiveWallpaper()
         if (shouldPlayVideo()) {
             binding.videoView.visibility = View.VISIBLE
             binding.videoView.setVideoPath(FCLPath.LIVE_BACKGROUND_PATH)
             binding.videoView.setOnPreparedListener {
                 mediaPlayer = it
                 it.isLooping = true
+                fitVideoToScreen(it.videoWidth, it.videoHeight)
                 setLiveBackgroundVolume()
                 binding.videoView.start()
             }
@@ -1379,7 +1430,8 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
 
     fun setLiveBackgroundVolume() {
         mediaPlayer?.let {
-            val volume = sharedPreferences.getInt("videoBackgroundVolume", 100) / 100f
+            val volume = if (isLiveWallpaperMuted()) 0f
+            else sharedPreferences.getInt("videoBackgroundVolume", 100) / 100f
             it.setVolume(volume, volume)
         }
     }

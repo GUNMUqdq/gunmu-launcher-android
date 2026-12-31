@@ -1757,4 +1757,7 @@
     <string name="wallpaper_reset">Reset to default wallpaper</string>
     <string name="wallpaper_applied">Wallpaper applied</string>
     <string name="wallpaper_apply_failed">Failed to apply wallpaper</string>
+
+    <string name="live_mute_muted">Live wallpaper: muted</string>
+    <string name="live_mute_sound">Live wallpaper: sound on</string>
 </resources>

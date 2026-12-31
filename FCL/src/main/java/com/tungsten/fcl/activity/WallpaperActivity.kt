@@ -1,5 +1,6 @@
 package com.tungsten.fcl.activity
 
+import android.content.Context
 import android.os.Bundle
 import android.view.View
 import android.widget.ImageView
@@ -23,6 +24,7 @@ class WallpaperActivity : FCLActivity() {
         Wallpaper(R.string.wallpaper_name_aurora, R.raw.gunmu_wp_aurora),
         Wallpaper(R.string.wallpaper_name_dawn, R.raw.gunmu_wp_dawn),
     )
+    private lateinit var btnMute: TextView
     private val imageIds = intArrayOf(R.id.wp_image_1, R.id.wp_image_2, R.id.wp_image_3, R.id.wp_image_4)
     private val cardIds = intArrayOf(R.id.wp_card_1, R.id.wp_card_2, R.id.wp_card_3, R.id.wp_card_4)
     private val labelIds = intArrayOf(R.id.wp_label_1, R.id.wp_label_2, R.id.wp_label_3, R.id.wp_label_4)
@@ -32,6 +34,21 @@ class WallpaperActivity : FCLActivity() {
         setContentView(R.layout.activity_wallpaper)
         findViewById<TextView>(R.id.wallpaper_back).setOnClickListener { finish() }
         findViewById<TextView>(R.id.wallpaper_reset).setOnClickListener { resetWallpaper() }
+        btnMute = findViewById(R.id.wallpaper_mute)
+        updateMuteLabel()
+        btnMute.setOnClickListener {
+            val main = runCatching { MainActivity.getInstance() }.getOrNull()
+            val current = main?.isLiveWallpaperMuted()
+                ?: getSharedPreferences("launcher", Context.MODE_PRIVATE).getBoolean("videoBackgroundMuted", true)
+            val next = !current
+            if (main != null) {
+                main.setLiveWallpaperMuted(next)
+            } else {
+                getSharedPreferences("launcher", Context.MODE_PRIVATE).edit()
+                    .putBoolean("videoBackgroundMuted", next).apply()
+            }
+            updateMuteLabel(next)
+        }
         wallpapers.forEachIndexed { index, wp ->
             val card = findViewById<View>(cardIds[index])
             val image = findViewById<ImageView>(imageIds[index])
@@ -87,8 +104,18 @@ class WallpaperActivity : FCLActivity() {
             } catch (_: Exception) {
             }
             runOnUiThread {
-                if (!isFinishing) applyPath(null, night)
+                if (!isFinishing) {
+                    applyPath(null, night)
+                    runCatching { MainActivity.getInstance().restoreDefaultLiveWallpaper() }
+                }
             }
         }.start()
+    }
+
+    private fun updateMuteLabel(mutedOverride: Boolean? = null) {
+        val muted = mutedOverride
+            ?: runCatching { MainActivity.getInstance().isLiveWallpaperMuted() }.getOrNull()
+            ?: getSharedPreferences("launcher", Context.MODE_PRIVATE).getBoolean("videoBackgroundMuted", true)
+        btnMute.text = getString(if (muted) R.string.live_mute_muted else R.string.live_mute_sound)
     }
 }
