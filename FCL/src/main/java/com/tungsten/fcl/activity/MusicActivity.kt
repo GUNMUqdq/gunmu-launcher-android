@@ -1,6 +1,7 @@
 package com.tungsten.fcl.activity
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.database.Cursor
 import android.net.Uri
@@ -74,6 +75,12 @@ class MusicActivity : FCLActivity(), MusicPlayerManager.Listener {
         bindViews()
 
         btnBack.setOnClickListener { finish() }
+        findViewById<TextView>(R.id.music_netease).setOnClickListener {
+            openMusicWeb("https://m.music.163.com/m/", getString(R.string.music_web_netease))
+        }
+        findViewById<TextView>(R.id.music_qq).setOnClickListener {
+            openMusicWeb("https://m.y.qq.com/", getString(R.string.music_web_qq))
+        }
         btnPlay.setOnClickListener {
             MusicPlayerManager.toggle()
             startServiceIfPlaying()
@@ -148,6 +155,15 @@ class MusicActivity : FCLActivity(), MusicPlayerManager.Listener {
         listView = findViewById(R.id.music_list)
         tvEmpty = findViewById(R.id.music_empty)
         tvPlaylistTitle = findViewById(R.id.music_playlist_title)
+    }
+
+    private fun openMusicWeb(url: String, title: String) {
+        MusicPlayerManager.pause()
+        startActivity(
+            Intent(this, MusicWebActivity::class.java)
+                .putExtra("url", url)
+                .putExtra("title", title)
+        )
     }
 
     private fun startServiceIfPlaying() {

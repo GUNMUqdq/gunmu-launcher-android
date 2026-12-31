@@ -1760,4 +1760,11 @@
 
     <string name="live_mute_muted">Live wallpaper: muted</string>
     <string name="live_mute_sound">Live wallpaper: sound on</string>
+
+    <!-- 棍木启动器 · 设置入口 & 在线歌单 -->
+    <string name="settings_open">Open</string>
+    <string name="music_settings_desc">Open the built-in music player (local music, background playback)</string>
+    <string name="wallpaper_settings_desc">Open Wallpaper Center (built-in wallpapers, live wallpaper mute)</string>
+    <string name="music_web_netease">NetEase Playlist</string>
+    <string name="music_web_qq">QQ Music</string>
 </resources>

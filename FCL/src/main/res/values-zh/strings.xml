@@ -1607,4 +1607,11 @@
 
     <string name="live_mute_muted">动态壁纸：静音</string>
     <string name="live_mute_sound">动态壁纸：有声</string>
+
+    <!-- 棍木启动器 · 设置入口 & 在线歌单 -->
+    <string name="settings_open">打开</string>
+    <string name="music_settings_desc">打开内置音乐播放器（本地音乐、后台播放）</string>
+    <string name="wallpaper_settings_desc">打开壁纸中心（内置壁纸、动态壁纸静音）</string>
+    <string name="music_web_netease">网易云歌单</string>
+    <string name="music_web_qq">QQ音乐歌单</string>
 </resources>
