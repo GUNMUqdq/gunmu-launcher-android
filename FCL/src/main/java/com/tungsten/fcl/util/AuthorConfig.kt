@@ -12,13 +12,13 @@ object AuthorConfig {
     private const val PREFS = "gunmu_author"
     const val DEFAULT_CODE = "gunmu2027"
 
-    private const val DEFAULT_ANN_TITLE = "棍木启动器 v1.4.0 深色玻璃焕新"
+    private const val DEFAULT_ANN_TITLE = "棍木启动器 v1.5.0 反馈中心上线"
     private const val DEFAULT_ANN_CONTENT =
-        "棍木启动器 v1.4.0：\n\n" +
-                "· 液态玻璃改为深色半透明玻璃 + 细橙描边，压暗背景保证文字清晰\n" +
-                "· 统一 20dp 卡片 / 14dp 按钮圆角与 1px 高光描边，橙色仅用于点缀\n" +
-                "· 无版本空状态新增像素插画与「下载 26.4」一键主按钮\n" +
-                "· 顶部导航选中橙色胶囊；保留音乐、壁纸、作者专属、一键配置与汉化\n\n" +
+        "棍木启动器 v1.5.0：\n\n" +
+                "· 新增「反馈中心」：功能建议 / Bug 反馈一键直达作者，自动附带设备信息\n" +
+                "· 支持附带最近启动器与游戏日志、复制或分享到群聊、提交 GitHub Issues\n" +
+                "· 深色玻璃质感延续 v1.4.0：压暗遮罩、统一圆角与橙色点缀\n" +
+                "· 保留音乐、壁纸、作者专属、一键配置、一键汉化与一键下载\n\n" +
                 "由 棍木 (GunMu) 制作维护，基于 Fold Craft Launcher（GPL-3.0）。\n" +
                 "感谢使用，祝你玩得开心！"
 

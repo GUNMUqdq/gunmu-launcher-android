@@ -37,6 +37,7 @@ enum class LauncherSettingTag {
     REQUEST_AUDIO,
     OPEN_MUSIC,
     OPEN_WALLPAPER,
+    OPEN_FEEDBACK,
     OPEN_AUTHOR,
     OPEN_PALETTE,
     SWITCH_PALETTE_PROMPT,
@@ -188,6 +189,11 @@ class LauncherSettingAdapter(
                 R.string.wallpaper_title,
                 listOf(Triple(0, R.string.settings_open, LauncherSettingTag.OPEN_WALLPAPER)),
                 R.string.wallpaper_settings_desc,
+            ),
+            Row.ButtonRow(
+                R.string.feedback_title,
+                listOf(Triple(0, R.string.settings_open, LauncherSettingTag.OPEN_FEEDBACK)),
+                R.string.feedback_desc,
             ),
             Row.SpinnerRow(
                 R.string.settings_launcher_language, languageList,

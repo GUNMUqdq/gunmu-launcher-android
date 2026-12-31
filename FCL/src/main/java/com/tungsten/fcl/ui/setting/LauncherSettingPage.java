@@ -28,6 +28,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import com.mio.ui.adapter.SpacingItemDecoration;
 import com.tungsten.fcl.R;
 import com.tungsten.fcl.activity.AuthorActivity;
+import com.tungsten.fcl.activity.FeedbackActivity;
 import com.tungsten.fcl.activity.MainActivity;
 import com.tungsten.fcl.activity.MusicActivity;
 import com.tungsten.fcl.activity.WallpaperActivity;
@@ -118,6 +119,9 @@ public class LauncherSettingPage extends FCLPage implements LauncherSettingAdapt
                 break;
             case OPEN_MUSIC:
                 getContext().startActivity(new Intent(getContext(), MusicActivity.class));
+                break;
+            case OPEN_FEEDBACK:
+                getContext().startActivity(new Intent(getContext(), FeedbackActivity.class));
                 break;
             case OPEN_WALLPAPER:
                 getContext().startActivity(new Intent(getContext(), WallpaperActivity.class));
