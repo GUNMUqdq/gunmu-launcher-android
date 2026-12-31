@@ -26,7 +26,6 @@ import com.tungsten.fclcore.util.io.HttpRequest;
 import com.tungsten.fcllibrary.component.dialog.FCLAlertDialog;
 import com.tungsten.fcllibrary.component.theme.ThemeEngine;
 import com.tungsten.fcllibrary.component.ui.FCLCommonUI;
-import com.tungsten.fcllibrary.component.view.FCLButton;
 import com.tungsten.fcllibrary.component.view.FCLTextView;
 import com.tungsten.fcllibrary.util.LocaleUtils;
 
@@ -42,7 +41,7 @@ public class MainUI extends FCLCommonUI implements View.OnClickListener {
     private FCLTextView title;
     private FCLTextView announcementView;
     private FCLTextView date;
-    private FCLButton hide;
+    private FCLTextView hide;
     private Announcement announcement = null;
 
     /** 皮肤模型预览视图（public 供引导遮罩以它为高亮目标） */
@@ -67,7 +66,7 @@ public class MainUI extends FCLCommonUI implements View.OnClickListener {
         announcementView = findViewById(R.id.announcement);
         date = findViewById(R.id.date);
         hide = findViewById(R.id.hide);
-        ThemeEngine.getInstance().registerEvent(announcementLayout, () -> announcementLayout.getBackground().setTint(ThemeEngine.getInstance().getTheme().getColor()));
+        // 棍木启动器：公告卡使用固定深色玻璃 + 细橙描边，不再跟随主题色整块染橙
         hide.setOnClickListener(this);
 
 
@@ -159,7 +158,7 @@ public class MainUI extends FCLCommonUI implements View.OnClickListener {
             titles.add(new Announcement.Content("zh", com.tungsten.fcl.util.AuthorConfig.announcementTitle(getContext())));
             java.util.ArrayList<Announcement.Content> contents = new java.util.ArrayList<>();
             contents.add(new Announcement.Content("zh", com.tungsten.fcl.util.AuthorConfig.announcementContent(getContext())));
-            Announcement local = new Announcement(100, false, false, -1, -1,
+            Announcement local = new Announcement(140, false, false, -1, -1,
                     new java.util.ArrayList<>(), titles,
                     com.tungsten.fcl.util.AuthorConfig.announcementDate(getContext()), contents);
             this.announcement = local;

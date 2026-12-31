@@ -230,6 +230,10 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
                 }
                 goSetting.setOnClickListener(this@MainActivity)
                 start.setOnClickListener(this@MainActivity)
+                // 棍木启动器：空状态「下载 26.4」主按钮，一键安装 Minecraft 26.4.1
+                emptyDownload264.setOnClickListener {
+                    com.tungsten.fcl.util.QuickDownloadHelper.download264(this@MainActivity)
+                }
                 start.setOnLongClickListener { view ->
                     // RendererSelectDialog 回调前已把选择写入版本设置（usesGlobal 时实为全局设置），
                     // 旧值须在对话框打开前捕获，取消时回滚才有效
@@ -927,7 +931,7 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
         topItems.forEachIndexed { index, (item, icon, text) ->
             val selected = index == position
             item.setBackgroundResource(if (selected) R.drawable.bg_top_item_selected else R.drawable.bg_top_item)
-            val tint = if (selected) Color.WHITE else Color.argb(0xE6, 255, 255, 255)
+            val tint = if (selected) Color.WHITE else Color.argb(0xBF, 0xC3, 0xC8, 0xD4)
             icon.setColorFilter(tint)
             text.setTextColor(tint)
         }
@@ -1254,6 +1258,9 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
                     binding.versionHint.text = libraries
                     binding.versionHint.isVisible = true
                     binding.icon.setImageDrawable(drawable)
+                    binding.emptyVersionState.isVisible = false
+                    binding.versionCard.isVisible = true
+                    binding.start.isVisible = true
                 }
             }
         } else {
@@ -1266,6 +1273,9 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
                 isVisible = profile.repository.isRefreshFailed
             }
             binding.icon.setImageDrawable(pixelAwareIcon(this, R.drawable.img_grass))
+            binding.versionCard.isVisible = false
+            binding.start.isVisible = false
+            binding.emptyVersionState.isVisible = true
         }
     }
 
@@ -1302,14 +1312,12 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
     }
 
     private fun createBackground(): GradientDrawable {
+        val accent = ThemeEngine.getInstance().getTheme().getColor2() or -0x1000000
         return GradientDrawable().apply {
-            setColor(Color.TRANSPARENT)
+            setColor(Color.argb(0xCC, 0x18, 0x1A, 0x24))
             shape = GradientDrawable.RECTANGLE
-            cornerRadius = ConvertUtils.dip2px(this@MainActivity, 8f).toFloat()
-            setStroke(
-                ConvertUtils.dip2px(this@MainActivity, 1f),
-                ThemeEngine.getInstance().getTheme().getColor2()
-            )
+            cornerRadius = ConvertUtils.dip2px(this@MainActivity, 14f).toFloat()
+            setStroke(ConvertUtils.dip2px(this@MainActivity, 1f), accent)
         }
     }
 

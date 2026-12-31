@@ -23,7 +23,7 @@
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
-            android:background="@drawable/bg_container_white"
+            android:background="@drawable/bg_announcement_glass"
             android:orientation="vertical">
 
             <com.tungsten.fcllibrary.component.view.FCLTextView
@@ -31,15 +31,20 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
-                android:padding="10dp"
+                android:paddingStart="14dp"
+                android:paddingTop="13dp"
+                android:paddingEnd="14dp"
+                android:paddingBottom="11dp"
                 android:singleLine="true"
                 android:text="@string/announcement"
-                app:auto_text_tint="true" />
+                android:textColor="#FFB25C"
+                android:textSize="14sp"
+                android:textStyle="bold" />
 
             <View
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
-                android:background="@android:color/darker_gray" />
+                android:background="#26FFFFFF" />
 
             <ScrollView
                 android:layout_width="match_parent"
@@ -51,36 +56,48 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:autoLink="web"
-                    android:padding="10dp"
-                    android:textColorLink="#77FF00"
-                    app:auto_text_tint="true" />
+                    android:padding="14dp"
+                    android:textColor="#E8EAF0"
+                    android:textColorLink="#FFB25C"
+                    android:textSize="13sp" />
 
             </ScrollView>
 
             <View
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
-                android:background="@android:color/darker_gray" />
+                android:background="#26FFFFFF" />
 
             <com.tungsten.fcllibrary.component.view.FCLTextView
                 android:id="@+id/date"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
-                android:padding="10dp"
+                android:paddingStart="14dp"
+                android:paddingTop="10dp"
+                android:paddingEnd="14dp"
+                android:paddingBottom="12dp"
                 android:singleLine="true"
                 android:text="@string/update_date"
-                app:auto_text_tint="true" />
+                android:textColor="#A0A6B2"
+                android:textSize="11sp" />
 
         </androidx.appcompat.widget.LinearLayoutCompat>
 
-        <com.tungsten.fcllibrary.component.view.FCLButton
+        <com.tungsten.fcllibrary.component.view.FCLTextView
             android:id="@+id/hide"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_glass_button"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:paddingTop="11dp"
+            android:paddingBottom="11dp"
             android:text="@string/button_hide"
-            app:ripple="true" />
+            android:textColor="#E8EAF0"
+            android:textSize="13sp" />
 
     </androidx.appcompat.widget.LinearLayoutCompat>
 

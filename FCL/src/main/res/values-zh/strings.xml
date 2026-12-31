@@ -1718,4 +1718,7 @@
     <string name="translate_close">关闭</string>
     <string name="translate_done_btn">完成</string>
     <string name="translate_no_version">还没有选中的游戏版本，请先安装或选择一个 Minecraft 版本</string>
+    <string name="empty_version_title">还没有游戏版本</string>
+    <string name="empty_version_subtitle">一键下载 Minecraft 26.4，马上开始冒险</string>
+    <string name="empty_download_264">下载 26.4</string>
 </resources>

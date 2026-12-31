@@ -36,15 +36,11 @@ import com.tungsten.fcl.setting.ConfigHolder
 import com.tungsten.fcl.setting.Controllers
 import com.tungsten.fcl.setting.DownloadProviders
 import com.tungsten.fcl.setting.Profiles
-import com.tungsten.fcl.ui.TaskDialog
 import com.tungsten.fcl.util.AuthorConfig
 import com.tungsten.fcl.util.PaletteDialog
-import com.tungsten.fcl.util.TaskCancellationAction
 import com.tungsten.fclcore.download.ComponentRemoteVersion
 import com.tungsten.fclcore.game.GameComponentType
 import com.tungsten.fclcore.task.Schedulers
-import com.tungsten.fclcore.task.TaskExecutor
-import com.tungsten.fclcore.task.TaskListener
 import com.tungsten.fcl.util.LegalAgreement
 import com.tungsten.fcl.util.RuntimeUtils
 import com.tungsten.fclauncher.utils.FCLPath
@@ -376,84 +372,12 @@ class SplashActivity : FCLActivity() {
     }
 
     private fun installVanillaVersion(versionId: String, onDone: () -> Unit) {
-        try {
-            val profile = Profiles.getSelectedProfile()
-            val builder = profile.getDependency().gameBuilder()
-            builder.name(versionId)
-            builder.gameVersion(versionId)
-            val task = builder.buildAsync()
-            setStatus(getString(R.string.splash_download_installing))
-            val pane = TaskDialog(this, TaskCancellationAction { dlg -> dlg.dismiss() })
-            pane.setTitle(getString(R.string.splash_download_installing))
-            Schedulers.androidUIThread().execute {
-                val executor = task.executor(object : TaskListener() {
-                    override fun onStop(success: Boolean, executor: TaskExecutor) {
-                        Schedulers.androidUIThread().execute {
-                            runCatching { pane.dismiss() }
-                            if (isFinishing || isDestroyed) return@execute
-                            if (success) {
-                                runCatching {
-                                    Profiles.getSelectedProfile().repository.refreshVersions()
-                                    Profiles.getSelectedProfile().selectedVersion = versionId
-                                }
-                                FCLAlertDialog.Builder(this@SplashActivity).apply {
-                                    setAlertLevel(FCLAlertDialog.AlertLevel.INFO)
-                                    setCancelable(false)
-                                    setMessage(getString(R.string.splash_download_done))
-                                    setPositiveButton(getString(com.tungsten.fcl.R.string.dialog_positive)) { onDone() }
-                                    create().show()
-                                }
-                            } else {
-                                val e = executor.exception
-                                if (e == null || e is java.util.concurrent.CancellationException) {
-                                    // 用户点了任务框的取消按钮：不算失败，静默进入启动器
-                                    Toast.makeText(this@SplashActivity, R.string.splash_download_cancelled, Toast.LENGTH_SHORT).show()
-                                    onDone()
-                                } else if (e != null) {
-                                    runCatching {
-                                        Logging.LOG.log(Level.WARNING, "Splash download Minecraft failed", e)
-                                    }
-                                    val detail = buildString {
-                                        append(getString(R.string.splash_download_failed))
-                                        append("\n")
-                                        append(e.javaClass.name)
-                                        if (e.message != null) append(": ").append(e.message)
-                                        var cause = e.cause
-                                        var depth = 0
-                                        while (cause != null && depth < 2) {
-                                            append("\nCaused by: ").append(cause.javaClass.name)
-                                            if (cause.message != null) append(": ").append(cause.message)
-                                            cause = cause.cause
-                                            depth++
-                                        }
-                                        append("\n")
-                                        append(e.stackTrace.take(6).joinToString("\n") { "  at $it" })
-                                    }
-                                    FCLAlertDialog.Builder(this@SplashActivity).apply {
-                                        setAlertLevel(FCLAlertDialog.AlertLevel.ALERT)
-                                        setCancelable(false)
-                                        setMessage(detail + "\n\n" + getString(R.string.splash_download_retry_hint))
-                                        setPositiveButton(getString(R.string.splash_download_retry)) {
-                                            installVanillaVersion(versionId, onDone)
-                                        }
-                                        setNegativeButton(getString(R.string.splash_download_later)) { onDone() }
-                                        create().show()
-                                    }
-                                } else {
-                                    onDone()
-                                }
-                            }
-                        }
-                    }
-                })
-                pane.setExecutor(executor)
-                pane.show()
-                executor.start()
-            }
-        } catch (e: Exception) {
-            Toast.makeText(this, getString(R.string.splash_download_failed) + ": " + e.message, Toast.LENGTH_LONG).show()
-            onDone()
-        }
+        com.tungsten.fcl.util.QuickDownloadHelper.installVanillaVersion(
+            this,
+            versionId,
+            onStatus = { setStatus(it) },
+            onDone = onDone
+        )
     }
 
     private fun openMainOrLogin() {

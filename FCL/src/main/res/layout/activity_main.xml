@@ -173,12 +173,12 @@
                     android:layout_marginTop="4dp"
                     android:singleLine="true"
                     android:text="@string/account_state_no_account"
+                    android:textColor="#F5F6FA"
                     android:textSize="16sp"
                     android:textStyle="bold"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@id/avatar"
-                    app:use_theme_color="true" />
+                    app:layout_constraintTop_toBottomOf="@id/avatar" />
 
                 <com.tungsten.fcllibrary.component.view.FCLTextView
                     android:id="@+id/account_hint"
@@ -195,6 +195,65 @@
 
 
             </androidx.constraintlayout.widget.ConstraintLayout>
+
+            <!-- 棍木启动器：无版本空状态，像素插画 + 一键下载 26.4 主引导 -->
+            <LinearLayout
+                android:id="@+id/empty_version_state"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:layout_marginHorizontal="10dp"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/bg_glass_card"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="16dp"
+                android:visibility="gone"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@id/account">
+
+                <ImageView
+                    android:layout_width="68dp"
+                    android:layout_height="68dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_gunmu_empty_pixel" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="@string/empty_version_title"
+                    android:textColor="#FFFFFFFF"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="5dp"
+                    android:gravity="center"
+                    android:text="@string/empty_version_subtitle"
+                    android:textColor="#B0B6C4"
+                    android:textSize="11sp" />
+
+                <TextView
+                    android:id="@+id/empty_download_264"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:background="@drawable/bg_download_264_btn"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:paddingTop="11dp"
+                    android:paddingBottom="11dp"
+                    android:text="@string/empty_download_264"
+                    android:textColor="#FFFFFFFF"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
 
             <!-- 版本卡片：图标 + 版本名 + 组件摘要，点击进入版本选择，齿轮进入版本设置 -->
             <androidx.constraintlayout.widget.ConstraintLayout
@@ -231,12 +290,12 @@
                     android:ellipsize="marquee"
                     android:marqueeRepeatLimit="marquee_forever"
                     android:singleLine="true"
+                    android:textColor="#F5F6FA"
                     android:textSize="14sp"
                     android:textStyle="bold"
                     app:layout_constraintEnd_toStartOf="@id/go_setting"
                     app:layout_constraintStart_toEndOf="@id/icon"
                     app:layout_constraintTop_toTopOf="parent"
-                    app:use_theme_color="true"
                     tools:text="1.21.1-Forge" />
 
                 <com.tungsten.fcllibrary.component.view.FCLTextView
@@ -246,13 +305,13 @@
                     android:layout_marginStart="8dp"
                     android:ellipsize="end"
                     android:singleLine="true"
+                    android:textColor="#A0A6B2"
                     android:textSize="11sp"
                     android:visibility="gone"
                     app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintEnd_toStartOf="@id/go_setting"
                     app:layout_constraintStart_toEndOf="@id/icon"
                     app:layout_constraintTop_toBottomOf="@id/version_name"
-                    app:use_theme_color="true"
                     tools:text="1.21.1, Forge:47.2.0" />
 
                 <com.tungsten.fcllibrary.component.view.FCLImageButton

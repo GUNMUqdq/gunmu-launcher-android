@@ -1871,4 +1871,7 @@
     <string name="translate_close">Close</string>
     <string name="translate_done_btn">Done</string>
     <string name="translate_no_version">No game version selected — install or pick a Minecraft version first</string>
+    <string name="empty_version_title">No game version yet</string>
+    <string name="empty_version_subtitle">Download Minecraft 26.4 to start playing</string>
+    <string name="empty_download_264">Download 26.4</string>
 </resources>

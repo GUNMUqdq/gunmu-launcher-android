@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 像素风草方块 + 橙色小方块点缀：无版本空状态插画 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="64dp"
+    android:height="64dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+    <group android:translateX="10" android:translateY="10">
+        <!-- 草方块绿色顶面 -->
+        <path android:fillColor="#7CB342" android:pathData="M4,4h40v12H4z" />
+        <path android:fillColor="#9CCC65" android:pathData="M4,4h8v4H4zM16,8h8v4h-8zM32,4h8v4h-8zM28,12h8v4h-8z" />
+        <!-- 草方块泥土 -->
+        <path android:fillColor="#795548" android:pathData="M4,16h40v28H4z" />
+        <path android:fillColor="#8D6E63" android:pathData="M4,16h40v4H4zM4,20h4v4H4zM24,20h4v4h-4zM40,20h4v4h-4z" />
+        <!-- 像素噪点 -->
+        <path android:fillColor="#5D4037" android:pathData="M8,28h4v4H8zM24,32h4v4h-4zM36,24h4v4h-4zM16,36h4v4h-4zM32,36h4v4h-4z" />
+        <!-- 边缘 1px 高光 -->
+        <path android:fillColor="#33FFFFFF" android:pathData="M4,4h40v1H4zM4,4h1v40H4z" />
+        <!-- 橙色浮空小方块（品牌点缀） -->
+        <path android:fillColor="#F08536" android:pathData="M44,2h8v8h-8z" />
+        <path android:fillColor="#FFB25C" android:pathData="M44,2h8v2h-8z" />
+        <path android:fillColor="#D45F16" android:pathData="M50,7h2v3h-2z" />
+    </group>
+</vector>

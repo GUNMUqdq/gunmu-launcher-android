@@ -12,14 +12,13 @@ object AuthorConfig {
     private const val PREFS = "gunmu_author"
     const val DEFAULT_CODE = "gunmu2027"
 
-    private const val DEFAULT_ANN_TITLE = "棍木启动器 v1.0.0 上线"
+    private const val DEFAULT_ANN_TITLE = "棍木启动器 v1.4.0 深色玻璃焕新"
     private const val DEFAULT_ANN_CONTENT =
-        "棍木启动器 v1.0.0 正式版：\n\n" +
-                "· 全新三角洲风格视频加载页，右上角可切换声音\n" +
-                "· 支持微软正版登录 / 游客登录\n" +
-                "· 没装游戏时弹窗询问，一键选择版本下载安装 Minecraft\n" +
-                "· 内置音乐播放器：本地音乐 + 网易云/QQ音乐网页歌单\n" +
-                "· 橙黑液态玻璃主题、动态壁纸与壁纸中心\n\n" +
+        "棍木启动器 v1.4.0：\n\n" +
+                "· 液态玻璃改为深色半透明玻璃 + 细橙描边，压暗背景保证文字清晰\n" +
+                "· 统一 20dp 卡片 / 14dp 按钮圆角与 1px 高光描边，橙色仅用于点缀\n" +
+                "· 无版本空状态新增像素插画与「下载 26.4」一键主按钮\n" +
+                "· 顶部导航选中橙色胶囊；保留音乐、壁纸、作者专属、一键配置与汉化\n\n" +
                 "由 棍木 (GunMu) 制作维护，基于 Fold Craft Launcher（GPL-3.0）。\n" +
                 "感谢使用，祝你玩得开心！"
 
