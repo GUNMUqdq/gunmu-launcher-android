@@ -1837,4 +1837,6 @@
     <string name="splash_download_retry">Retry</string>
 
     <string name="splash_download_retry_hint">It may be a network hiccup. Tap Retry, or install manually from the Download tab later.</string>
+
+    <string name="splash_download_cancelled">Download cancelled — you can install manually from the Download tab later</string>
 </resources>
