@@ -32,6 +32,7 @@ import com.tungsten.fcl.activity.MainActivity;
 import com.tungsten.fcl.activity.MusicActivity;
 import com.tungsten.fcl.activity.WallpaperActivity;
 import com.tungsten.fcl.util.AuthorConfig;
+import com.tungsten.fcl.util.PaletteDialog;
 import com.tungsten.fcl.databinding.PageSettingListBinding;
 import com.tungsten.fcl.setting.DownloadSource;
 import com.tungsten.fcl.upgrade.UpdateChecker;
@@ -103,6 +104,9 @@ public class LauncherSettingPage extends FCLPage implements LauncherSettingAdapt
         switch (tag) {
             case OPEN_AUTHOR:
                 promptAuthorCode();
+                break;
+            case OPEN_PALETTE:
+                PaletteDialog.show(getContext());
                 break;
             case OPEN_MUSIC:
                 getContext().startActivity(new Intent(getContext(), MusicActivity.class));
@@ -448,6 +452,9 @@ public class LauncherSettingPage extends FCLPage implements LauncherSettingAdapt
         switch (tag) {
             case SWITCH_AUTO_EXIT:
                 sharedPreferences.edit().putBoolean("autoExitLauncher", checked).apply();
+                break;
+            case SWITCH_PALETTE_PROMPT:
+                sharedPreferences.edit().putBoolean("gunmu_palette_prompt", checked).apply();
                 break;
             case SWITCH_IGNORE_NOTCH:
                 ThemeEngine.getInstance().applyAndSave(getContext(), getActivity().getWindow(), checked);

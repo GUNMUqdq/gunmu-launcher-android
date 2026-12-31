@@ -38,6 +38,7 @@ import com.tungsten.fcl.setting.DownloadProviders
 import com.tungsten.fcl.setting.Profiles
 import com.tungsten.fcl.ui.TaskDialog
 import com.tungsten.fcl.util.AuthorConfig
+import com.tungsten.fcl.util.PaletteDialog
 import com.tungsten.fcl.util.TaskCancellationAction
 import com.tungsten.fclcore.download.ComponentRemoteVersion
 import com.tungsten.fclcore.game.GameComponentType
@@ -193,7 +194,9 @@ class SplashActivity : FCLActivity() {
             }
             setStatus(getString(R.string.splash_status_launch))
             animateProgressToFull {
-                promptDownloadIfNeeded { openMainOrLogin() }
+                maybeShowPalette {
+                    promptDownloadIfNeeded { openMainOrLogin() }
+                }
             }
         }
     }
@@ -288,6 +291,18 @@ class SplashActivity : FCLActivity() {
             }
         }
         handler.post(runnable)
+    }
+
+    private fun maybeShowPalette(next: () -> Unit) {
+        if (!sharedPreferences.getBoolean("gunmu_palette_prompt", true)) {
+            next()
+            return
+        }
+        try {
+            PaletteDialog.show(this) { next() }
+        } catch (_: Exception) {
+            next()
+        }
     }
 
     private fun promptDownloadIfNeeded(onDone: () -> Unit) {
@@ -413,8 +428,11 @@ class SplashActivity : FCLActivity() {
                                     FCLAlertDialog.Builder(this@SplashActivity).apply {
                                         setAlertLevel(FCLAlertDialog.AlertLevel.ALERT)
                                         setCancelable(false)
-                                        setMessage(detail)
-                                        setNegativeButton(getString(com.tungsten.fcl.R.string.dialog_positive)) { onDone() }
+                                        setMessage(detail + "\n\n" + getString(R.string.splash_download_retry_hint))
+                                        setPositiveButton(getString(R.string.splash_download_retry)) {
+                                            installVanillaVersion(versionId, onDone)
+                                        }
+                                        setNegativeButton(getString(R.string.splash_download_later)) { onDone() }
                                         create().show()
                                     }
                                 } else {
