@@ -40,7 +40,8 @@ public class FCLMenuView extends AppCompatImageButton {
 
     /** 选中态色：dkColor 不透明形态，主题色透明度不影响菜单选中的可见性 */
     private int[] colorSelected() {
-        return new int[]{ThemeEngine.getInstance().getTheme().getOpaqueDkColor()};
+        // 棍木启动器：选中项用品牌主色，在玻璃侧栏上更醒目
+        return new int[]{ThemeEngine.getInstance().getTheme().getOpaqueColor()};
     }
 
     private void init() {

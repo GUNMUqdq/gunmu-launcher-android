@@ -1744,4 +1744,17 @@
     <string name="music_stop">Close</string>
     <string name="music_channel_name">Music playback</string>
     <string name="music_channel_desc">Music playback controls</string>
+
+    <!-- 棍木启动器 · 壁纸中心 -->
+    <string name="wallpaper_entry">Wallpaper</string>
+    <string name="wallpaper_title">Wallpaper Center</string>
+    <string name="wallpaper_back">Back</string>
+    <string name="wallpaper_hint">Tap a preview to apply it to the current light/dark mode. For custom images, use Settings → Launcher Settings → Background.</string>
+    <string name="wallpaper_name_ember">Ember</string>
+    <string name="wallpaper_name_dusk">Dusk</string>
+    <string name="wallpaper_name_aurora">Aurora</string>
+    <string name="wallpaper_name_dawn">Dawn</string>
+    <string name="wallpaper_reset">Reset to default wallpaper</string>
+    <string name="wallpaper_applied">Wallpaper applied</string>
+    <string name="wallpaper_apply_failed">Failed to apply wallpaper</string>
 </resources>
