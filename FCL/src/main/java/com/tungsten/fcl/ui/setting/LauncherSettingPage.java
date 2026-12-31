@@ -112,6 +112,9 @@ public class LauncherSettingPage extends FCLPage implements LauncherSettingAdapt
             case OPEN_ONECLICK:
                 OneClickConfig.show(getContext());
                 break;
+            case OPEN_TRANSLATE:
+                GameTranslator.show(getContext());
+                break;
             case OPEN_MUSIC:
                 getContext().startActivity(new Intent(getContext(), MusicActivity.class));
                 break;

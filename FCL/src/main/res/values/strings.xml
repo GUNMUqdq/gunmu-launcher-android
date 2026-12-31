@@ -1853,4 +1853,22 @@
     <string name="gunmu_upstream">Upstream: Fold Craft Launcher</string>
     <string name="gunmu_update_title">Custom build</string>
     <string name="gunmu_update_message">GunMu Launcher is a custom build: the upstream FCL update check is disabled.\nPlease visit the project GitHub Releases for new versions:\nhttps://github.com/GUNMUqdq/gunmu-launcher-android/releases</string>
+
+    <!-- 棍木启动器 · 一键汉化 -->
+    <string name="translate_title">One-click Chinese</string>
+    <string name="translate_desc">Set the selected instance to Simplified Chinese and download + enable the CFPA mod translation resource pack (needs internet)</string>
+    <string name="translate_settings_desc">One-click localization for the selected instance: Simplified Chinese + CFPA mod translation resource pack</string>
+    <string name="translate_status_idle">Tap \"Start\" to begin (an internet connection is required to download the pack)</string>
+    <string name="translate_step_lang">Setting game language to Simplified Chinese…</string>
+    <string name="translate_step_fetch">Fetching translation pack info…</string>
+    <string name="translate_step_download">Downloading translation pack %1$d%% (%2$s / %3$s)</string>
+    <string name="translate_step_download_unknown">Downloading translation pack… %1$s</string>
+    <string name="translate_step_apply">Writing resource pack settings…</string>
+    <string name="translate_done">Done: Simplified Chinese set and translation pack enabled. Restart the game to take effect.</string>
+    <string name="translate_failed">Failed: %1$s (language was set to Simplified Chinese; tap Retry to download the pack again)</string>
+    <string name="translate_start">Start</string>
+    <string name="translate_retry">Retry</string>
+    <string name="translate_close">Close</string>
+    <string name="translate_done_btn">Done</string>
+    <string name="translate_no_version">No game version selected — install or pick a Minecraft version first</string>
 </resources>

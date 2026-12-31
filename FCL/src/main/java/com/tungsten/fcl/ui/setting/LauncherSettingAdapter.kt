@@ -41,6 +41,7 @@ enum class LauncherSettingTag {
     OPEN_PALETTE,
     SWITCH_PALETTE_PROMPT,
     OPEN_ONECLICK,
+    OPEN_TRANSLATE,
     CLEAR_MOD_CACHE,
     THEME_COLOR_RESET,
     THEME_COLOR_FETCH,
@@ -167,6 +168,11 @@ class LauncherSettingAdapter(
                 R.string.oneclick_title,
                 listOf(Triple(0, R.string.settings_open, LauncherSettingTag.OPEN_ONECLICK)),
                 R.string.oneclick_desc,
+            ),
+            Row.ButtonRow(
+                R.string.translate_title,
+                listOf(Triple(0, R.string.settings_open, LauncherSettingTag.OPEN_TRANSLATE)),
+                R.string.translate_settings_desc,
             ),
             Row.ButtonRow(
                 R.string.author_title,

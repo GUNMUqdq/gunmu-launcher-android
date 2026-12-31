@@ -1700,4 +1700,22 @@
     <string name="gunmu_upstream">上游项目：Fold Craft Launcher</string>
     <string name="gunmu_update_title">定制版本</string>
     <string name="gunmu_update_message">棍木启动器为定制版，已停用上游 FCL 的更新检查。\n请前往本项目 GitHub Releases 查看最新版本：\nhttps://github.com/GUNMUqdq/gunmu-launcher-android/releases</string>
+
+    <!-- 棍木启动器 · 一键汉化 -->
+    <string name="translate_title">一键汉化</string>
+    <string name="translate_desc">将当前实例设为简体中文，并自动下载 CFPA 模组汉化资源包后启用（需要联网）</string>
+    <string name="translate_settings_desc">一键汉化当前实例：简体中文 + 自动下载并启用 CFPA 模组汉化资源包</string>
+    <string name="translate_status_idle">点击「开始汉化」开始（需要联网下载汉化资源包）</string>
+    <string name="translate_step_lang">正在设置游戏语言为简体中文…</string>
+    <string name="translate_step_fetch">正在获取汉化资源包信息…</string>
+    <string name="translate_step_download">正在下载汉化资源包 %1$d%%（%2$s / %3$s）</string>
+    <string name="translate_step_download_unknown">正在下载汉化资源包… %1$s</string>
+    <string name="translate_step_apply">正在写入资源包配置…</string>
+    <string name="translate_done">汉化完成：已设为简体中文并启用汉化资源包，启动游戏后生效</string>
+    <string name="translate_failed">汉化失败：%1$s（语言已设为简体中文，可点「重试」重新下载资源包）</string>
+    <string name="translate_start">开始汉化</string>
+    <string name="translate_retry">重试</string>
+    <string name="translate_close">关闭</string>
+    <string name="translate_done_btn">完成</string>
+    <string name="translate_no_version">还没有选中的游戏版本，请先安装或选择一个 Minecraft 版本</string>
 </resources>
