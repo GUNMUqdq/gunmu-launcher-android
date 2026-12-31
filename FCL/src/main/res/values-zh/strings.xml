@@ -1571,4 +1571,24 @@
     <string name="quark_promo_message">这是你第 %1$d 次启动游戏！\n\n如果 FCL 对你有帮助，欢迎动动手指打开夸克网盘，注册或登录后点击保存到网盘（不用下载），就是对我们最大的支持，十分感谢～</string>
     <string name="quark_promo_open">打开夸克网盘</string>
     <string name="quark_promo_start">开始游戏</string>
+
+    <!-- 棍木启动器 · 音乐播放器 -->
+    <string name="music_title">音乐播放器</string>
+    <string name="music_back">返回</string>
+    <string name="music_now_playing">正在播放</string>
+    <string name="music_playlist">播放列表</string>
+    <string name="music_playlist_count">播放列表（%1$d）</string>
+    <string name="music_not_playing">暂无播放</string>
+    <string name="music_empty">没有找到本地音乐\n把音乐文件放进手机后重新打开本页</string>
+    <string name="music_scanning">正在扫描本地音乐…</string>
+    <string name="music_unknown_title">未知歌曲</string>
+    <string name="music_unknown_artist">未知艺术家</string>
+    <string name="music_permission_needed">需要授予音频权限才能读取本地音乐</string>
+    <string name="music_play">播放</string>
+    <string name="music_pause">暂停</string>
+    <string name="music_previous">上一首</string>
+    <string name="music_next">下一首</string>
+    <string name="music_stop">关闭</string>
+    <string name="music_channel_name">音乐播放</string>
+    <string name="music_channel_desc">音乐播放控制</string>
 </resources>
