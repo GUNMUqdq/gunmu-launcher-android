@@ -807,7 +807,7 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
 
     /** 竖排菜单背景：贴屏幕边缘的一侧为直角，另一侧为圆角，交换后方向镜像 */
     private fun updateLeftMenuBackground() {
-        val radius = ConvertUtils.dip2px(this, 22f).toFloat()
+        val radius = ConvertUtils.dip2px(this, 26f).toFloat()
         binding.leftMenu.background = GradientDrawable().apply {
             // 棍木启动器：半透明玻璃侧栏
             setColor(Color.argb(0x24, 255, 255, 255))
