@@ -405,7 +405,11 @@ class SplashActivity : FCLActivity() {
                                 }
                             } else {
                                 val e = executor.exception
-                                if (e != null) {
+                                if (e == null || e is java.util.concurrent.CancellationException) {
+                                    // 用户点了任务框的取消按钮：不算失败，静默进入启动器
+                                    Toast.makeText(this@SplashActivity, R.string.splash_download_cancelled, Toast.LENGTH_SHORT).show()
+                                    onDone()
+                                } else if (e != null) {
                                     runCatching {
                                         Logging.LOG.log(Level.WARNING, "Splash download Minecraft failed", e)
                                     }
