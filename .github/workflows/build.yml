@@ -1,14 +1,8 @@
 name: Build
 
+# 棍木启动器：日常推送只由 gunmu-release.yml（tag 触发）构建 arm64，
+# 上游全 ABI 矩阵改为仅手动触发，避免浪费 Actions 额度
 on:
-  pull_request:
-  push:
-    branches:
-      - "**"
-    paths-ignore:
-      - ".github/workflows/**"
-      - "**.md"
-      - "version_map.json"
   workflow_dispatch:
   workflow_call:
 

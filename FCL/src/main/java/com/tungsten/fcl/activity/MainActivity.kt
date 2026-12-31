@@ -1210,6 +1210,7 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
         lastLoadedTick = tick
         isVersionLoading = true
         binding.versionProgress.visibility = View.VISIBLE
+        binding.emptyVersionState.isVisible = false
         // 版本仓库尚未加载完成（启动后后台加载中）：保持进度态，加载完成由 versionsRefreshed 重入
         if (!profile.repository.isLoaded) return
         if (version != null && profile.repository.hasVersion(version)) {
@@ -1259,8 +1260,6 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
                     binding.versionHint.isVisible = true
                     binding.icon.setImageDrawable(drawable)
                     binding.emptyVersionState.isVisible = false
-                    binding.versionCard.isVisible = true
-                    binding.start.isVisible = true
                 }
             }
         } else {
@@ -1273,8 +1272,6 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
                 isVisible = profile.repository.isRefreshFailed
             }
             binding.icon.setImageDrawable(pixelAwareIcon(this, R.drawable.img_grass))
-            binding.versionCard.isVisible = false
-            binding.start.isVisible = false
             binding.emptyVersionState.isVisible = true
         }
     }

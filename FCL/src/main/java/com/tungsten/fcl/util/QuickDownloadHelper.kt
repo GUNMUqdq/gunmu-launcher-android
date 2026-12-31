@@ -32,7 +32,7 @@ object QuickDownloadHelper {
     ) {
         try {
             val profile = Profiles.getSelectedProfile()
-            val builder = profile.dependency.gameBuilder()
+            val builder = profile.getDependency().gameBuilder()
             builder.name(versionId)
             builder.gameVersion(versionId)
             val task = builder.buildAsync()
