@@ -1817,4 +1817,24 @@
     <string name="top_controller">Control</string>
     <string name="top_multiplayer">Multiplayer</string>
     <string name="top_setting">Settings</string>
+
+    <!-- 棍木启动器 · 液态玻璃调色板 -->
+    <string name="palette_title">Liquid Glass Palette</string>
+    <string name="palette_subtitle">Pick an accent color — applies instantly</string>
+    <string name="palette_never">Don\'t show again</string>
+    <string name="palette_done">Done</string>
+    <string name="palette_ember">Ember Orange</string>
+    <string name="palette_blue">Star Blue</string>
+    <string name="palette_teal">Aurora Teal</string>
+    <string name="palette_purple">Twilight Purple</string>
+    <string name="palette_pink">Sakura Pink</string>
+    <string name="palette_green">Jade Green</string>
+    <string name="palette_applied">Accent color applied</string>
+    <string name="settings_palette_prompt">Show palette on launch</string>
+    <string name="settings_palette_prompt_desc">Show the liquid glass palette every time the app starts</string>
+    <string name="settings_palette_open">Liquid Glass Palette</string>
+    <string name="settings_palette_open_desc">Open the palette now to pick a theme color</string>
+    <string name="splash_download_retry">Retry</string>
+
+    <string name="splash_download_retry_hint">It may be a network hiccup. Tap Retry, or install manually from the Download tab later.</string>
 </resources>

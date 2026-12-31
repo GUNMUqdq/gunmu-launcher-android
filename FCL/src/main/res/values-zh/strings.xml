@@ -1664,4 +1664,24 @@
     <string name="top_controller">控制</string>
     <string name="top_multiplayer">联机</string>
     <string name="top_setting">设置</string>
+
+    <!-- 棍木启动器 · 液态玻璃调色板 -->
+    <string name="palette_title">液态玻璃调色板</string>
+    <string name="palette_subtitle">选择主色调，立即生效</string>
+    <string name="palette_never">以后不再显示</string>
+    <string name="palette_done">完成</string>
+    <string name="palette_ember">余烬橙</string>
+    <string name="palette_blue">星夜蓝</string>
+    <string name="palette_teal">极光青</string>
+    <string name="palette_purple">暮光紫</string>
+    <string name="palette_pink">樱粉</string>
+    <string name="palette_green">翡翠绿</string>
+    <string name="palette_applied">主色已应用</string>
+    <string name="settings_palette_prompt">启动时显示调色板</string>
+    <string name="settings_palette_prompt_desc">每次进入 App 时弹出液态玻璃调色板选择主色</string>
+    <string name="settings_palette_open">液态玻璃调色板</string>
+    <string name="settings_palette_open_desc">立即打开调色板选择主题色</string>
+    <string name="splash_download_retry">重试</string>
+
+    <string name="splash_download_retry_hint">可能是网络波动，可点「重试」；也可以稍后在「下载」页手动安装。</string>
 </resources>

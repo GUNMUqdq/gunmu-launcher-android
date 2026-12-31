@@ -38,6 +38,8 @@ enum class LauncherSettingTag {
     OPEN_MUSIC,
     OPEN_WALLPAPER,
     OPEN_AUTHOR,
+    OPEN_PALETTE,
+    SWITCH_PALETTE_PROMPT,
     CLEAR_MOD_CACHE,
     THEME_COLOR_RESET,
     THEME_COLOR_FETCH,
@@ -149,6 +151,17 @@ class LauncherSettingAdapter(
         )
         val uiScaleList = UiScale.SCALES.map { "$it%" }
         return listOf(
+            Row.SwitchRow(
+                R.string.settings_palette_prompt,
+                { prefs.getBoolean("gunmu_palette_prompt", true) },
+                LauncherSettingTag.SWITCH_PALETTE_PROMPT,
+                R.string.settings_palette_prompt_desc,
+            ),
+            Row.ButtonRow(
+                R.string.settings_palette_open,
+                listOf(Triple(0, R.string.settings_open, LauncherSettingTag.OPEN_PALETTE)),
+                R.string.settings_palette_open_desc,
+            ),
             Row.ButtonRow(
                 R.string.author_title,
                 listOf(Triple(0, R.string.settings_open, LauncherSettingTag.OPEN_AUTHOR)),
