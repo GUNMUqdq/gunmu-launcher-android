@@ -123,6 +123,9 @@ public class LauncherSettingPage extends FCLPage implements LauncherSettingAdapt
             case OPEN_FEEDBACK:
                 getContext().startActivity(new Intent(getContext(), FeedbackActivity.class));
                 break;
+            case OPEN_IMPORT_MODPACK:
+                getContext().startActivity(new Intent(getContext(), ModpackImportActivity.class));
+                break;
             case OPEN_WALLPAPER:
                 getContext().startActivity(new Intent(getContext(), WallpaperActivity.class));
                 break;

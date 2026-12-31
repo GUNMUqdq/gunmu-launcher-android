@@ -230,9 +230,15 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
                 }
                 goSetting.setOnClickListener(this@MainActivity)
                 start.setOnClickListener(this@MainActivity)
-                // 棍木启动器：空状态「下载 26.4」主按钮，一键安装 Minecraft 26.4.1
+                // 空状态「下载 26.4」主按钮：改为后台下载，不阻塞界面
                 emptyDownload264.setOnClickListener {
-                    com.tungsten.fcl.util.QuickDownloadHelper.download264(this@MainActivity)
+                    com.tungsten.fcl.util.BackgroundGameDownload.requestOrToast(
+                        this@MainActivity, "26.4.1"
+                    )
+                }
+                // 空状态「导入整合包」：进入整合包导入向导
+                binding.emptyImportModpack.setOnClickListener {
+                    startActivity(android.content.Intent(this, ModpackImportActivity::class.java))
                 }
                 start.setOnLongClickListener { view ->
                     // RendererSelectDialog 回调前已把选择写入版本设置（usesGlobal 时实为全局设置），

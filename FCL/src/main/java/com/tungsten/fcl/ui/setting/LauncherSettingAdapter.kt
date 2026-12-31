@@ -38,6 +38,7 @@ enum class LauncherSettingTag {
     OPEN_MUSIC,
     OPEN_WALLPAPER,
     OPEN_FEEDBACK,
+    OPEN_IMPORT_MODPACK,
     OPEN_AUTHOR,
     OPEN_PALETTE,
     SWITCH_PALETTE_PROMPT,
@@ -194,6 +195,11 @@ class LauncherSettingAdapter(
                 R.string.feedback_title,
                 listOf(Triple(0, R.string.settings_open, LauncherSettingTag.OPEN_FEEDBACK)),
                 R.string.feedback_desc,
+            ),
+            Row.ButtonRow(
+                R.string.modpack_import_title,
+                listOf(Triple(0, R.string.settings_open, LauncherSettingTag.OPEN_IMPORT_MODPACK)),
+                R.string.modpack_import_subtitle,
             ),
             Row.SpinnerRow(
                 R.string.settings_launcher_language, languageList,
