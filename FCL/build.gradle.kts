@@ -75,11 +75,11 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.tungsten.fcl"
+        applicationId = "com.gunmu.launcher"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 100
-        versionName = "1.0.0"
+        versionCode = 110
+        versionName = "1.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         externalNativeBuild {
             cmake {
@@ -101,10 +101,9 @@ android {
         }
         create("fordebug") {
             initWith(getByName("debug"))
-            applicationIdSuffix = ".debug"
             signingConfig = signingConfigs.getByName("FCLDebugKey")
-            // 与 FileProvider authority（${applicationId}.provider）保持一致（原 FCLLibrary 模块的 resValue）
-            resValue("string", "file_browser_provider", "com.tungsten.fcl.debug.provider")
+            // 棍木启动器：固定包名 com.gunmu.launcher（不再追加 .debug 后缀）
+            resValue("string", "file_browser_provider", "com.gunmu.launcher.provider")
         }
         configureEach {
             resValue("string", "app_version", defaultConfig.versionName.toString())
