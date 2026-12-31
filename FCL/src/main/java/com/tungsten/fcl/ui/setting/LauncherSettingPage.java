@@ -28,6 +28,8 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import com.mio.ui.adapter.SpacingItemDecoration;
 import com.tungsten.fcl.R;
 import com.tungsten.fcl.activity.MainActivity;
+import com.tungsten.fcl.activity.MusicActivity;
+import com.tungsten.fcl.activity.WallpaperActivity;
 import com.tungsten.fcl.databinding.PageSettingListBinding;
 import com.tungsten.fcl.setting.DownloadSource;
 import com.tungsten.fcl.upgrade.UpdateChecker;
@@ -97,6 +99,12 @@ public class LauncherSettingPage extends FCLPage implements LauncherSettingAdapt
     @Override
     public void onButtonClick(LauncherSettingTag tag) {
         switch (tag) {
+            case OPEN_MUSIC:
+                getContext().startActivity(new Intent(getContext(), MusicActivity.class));
+                break;
+            case OPEN_WALLPAPER:
+                getContext().startActivity(new Intent(getContext(), WallpaperActivity.class));
+                break;
             case CHECK_UPDATE:
                 if (!UpdateChecker.getInstance().isChecking()) {
                     UpdateChecker.getInstance().checkManually(getContext()).whenComplete(Schedulers.androidUIThread(), e -> {

@@ -35,6 +35,8 @@ enum class LauncherSettingTag {
     SHOW_CHANGELOG,
     EXPORT_LOG,
     REQUEST_AUDIO,
+    OPEN_MUSIC,
+    OPEN_WALLPAPER,
     CLEAR_MOD_CACHE,
     THEME_COLOR_RESET,
     THEME_COLOR_FETCH,
@@ -146,6 +148,16 @@ class LauncherSettingAdapter(
         )
         val uiScaleList = UiScale.SCALES.map { "$it%" }
         return listOf(
+            Row.ButtonRow(
+                R.string.music_title,
+                listOf(Triple(0, R.string.settings_open, LauncherSettingTag.OPEN_MUSIC)),
+                R.string.music_settings_desc,
+            ),
+            Row.ButtonRow(
+                R.string.wallpaper_title,
+                listOf(Triple(0, R.string.settings_open, LauncherSettingTag.OPEN_WALLPAPER)),
+                R.string.wallpaper_settings_desc,
+            ),
             Row.SpinnerRow(
                 R.string.settings_launcher_language, languageList,
                 LocaleUtils.getLanguage(context), LauncherSettingTag.SPINNER_LANGUAGE,
