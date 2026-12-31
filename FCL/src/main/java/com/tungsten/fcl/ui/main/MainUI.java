@@ -154,19 +154,39 @@ public class MainUI extends FCLCommonUI implements View.OnClickListener {
 
     private void checkAnnouncement() {
         try {
-            String url = LocaleUtils.isChinese(getContext()) ? ANNOUNCEMENT_URL_CN : ANNOUNCEMENT_URL;
-            Task.supplyAsync(() -> HttpRequest.HttpGetRequest.GET(url).getJson(Announcement.class))
-                    .thenAcceptAsync(Schedulers.androidUIThread(), announcement -> {
-                        this.announcement = announcement;
-                        if (!announcement.shouldDisplay(getContext()))
-                            return;
-                        announcementContainer.setVisibility(View.VISIBLE);
-                        title.setText(getContext().getString(R.string.announcement, announcement.getDisplayTitle(getContext())));
-                        announcementView.setText(announcement.getDisplayContent(getContext()));
-                        date.setText(getContext().getString(R.string.update_date, announcement.getDate()));
-                    }).start();
+            // 棍木启动器：使用内置公告，不再从 FCL 官方源拉取
+            java.util.ArrayList<Announcement.Content> titles = new java.util.ArrayList<>();
+            titles.add(new Announcement.Content("zh", "棍木启动器 v1.0.0 上线"));
+            titles.add(new Announcement.Content("en", "GunMu Launcher v1.0.0"));
+            java.util.ArrayList<Announcement.Content> contents = new java.util.ArrayList<>();
+            contents.add(new Announcement.Content("zh",
+                    "棍木启动器 v1.0.0 正式版：\n\n" +
+                    "· 全新三角洲风格视频加载页，右上角可切换声音\n" +
+                    "· 支持微软正版登录 / 游客登录\n" +
+                    "· 没装游戏时弹窗询问，一键选择版本下载安装 Minecraft\n" +
+                    "· 内置音乐播放器：本地音乐 + 网易云/QQ音乐网页歌单\n" +
+                    "· 橙黑液态玻璃主题、动态壁纸与壁纸中心\n\n" +
+                    "由 棍木 (GunMu) 制作维护，基于 Fold Craft Launcher（GPL-3.0）。\n" +
+                    "感谢使用，祝你玩得开心！"));
+            contents.add(new Announcement.Content("en",
+                    "GunMu Launcher v1.0.0 is here!\n\n" +
+                    "· New delta-style video splash with a sound toggle\n" +
+                    "· Microsoft / Guest sign-in\n" +
+                    "· One-tap Minecraft download & install when no version is installed\n" +
+                    "· Built-in music player: local music + NetEase/QQ web playlists\n" +
+                    "· Orange & black liquid-glass theme, live wallpaper and Wallpaper Center\n\n" +
+                    "Made by GunMu, based on Fold Craft Launcher (GPL-3.0). Enjoy!"));
+            Announcement local = new Announcement(100, false, false, -1, -1,
+                    new java.util.ArrayList<>(), titles, "2027-01-01", contents);
+            this.announcement = local;
+            if (!local.shouldDisplay(getContext()))
+                return;
+            announcementContainer.setVisibility(View.VISIBLE);
+            title.setText(getContext().getString(R.string.announcement, local.getDisplayTitle(getContext())));
+            announcementView.setText(local.getDisplayContent(getContext()));
+            date.setText(getContext().getString(R.string.update_date, local.getDate()));
         } catch (Exception e) {
-            Logging.LOG.log(Level.WARNING, "Failed to get announcement!", e);
+            Logging.LOG.log(Level.WARNING, "Failed to show announcement!", e);
         }
     }
 

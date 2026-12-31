@@ -351,7 +351,8 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
                     startActivity(Intent(this@MainActivity, ShellActivity::class.java))
                     true
                 }
-                UpdateChecker.getInstance().checkAuto(this@MainActivity).start()
+                // 棍木启动器：定制版，关闭对官方 FCL 更新源的自动检查
+                // UpdateChecker.getInstance().checkAuto(this@MainActivity).start()
                 if (!checkNotificationPermission() && getSharedPreferences(
                         "launcher",
                         MODE_PRIVATE
