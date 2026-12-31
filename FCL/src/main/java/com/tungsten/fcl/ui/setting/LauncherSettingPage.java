@@ -32,6 +32,7 @@ import com.tungsten.fcl.activity.MainActivity;
 import com.tungsten.fcl.activity.MusicActivity;
 import com.tungsten.fcl.activity.WallpaperActivity;
 import com.tungsten.fcl.util.AuthorConfig;
+import com.tungsten.fcl.util.GameTranslator;
 import com.tungsten.fcl.util.OneClickConfig;
 import com.tungsten.fcl.util.PaletteDialog;
 import com.tungsten.fcl.databinding.PageSettingListBinding;
