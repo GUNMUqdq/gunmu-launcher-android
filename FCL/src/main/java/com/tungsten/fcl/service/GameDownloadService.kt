@@ -55,6 +55,7 @@ class GameDownloadService : Service() {
         }
         // 前台服务契约：先展示通知再判断内容，避免 5 秒超时崩溃。
         startForeground(ONGOING_NOTIFICATION_ID, buildOngoingNotification())
+        foreground = true
         onUpdate(BackgroundGameDownload.current())
         return START_NOT_STICKY
     }
@@ -120,13 +121,26 @@ class GameDownloadService : Service() {
             Intent(this, GameDownloadService::class.java).apply { action = ACTION_CANCEL },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+        val snapshot = BackgroundGameDownload.current()
+        val downloaded = com.tungsten.fcl.util.GameDownloadProgress.formatBytes(snapshot.downloadedBytes)
+        val text = if (snapshot.totalBytes > 0) {
+            getString(
+                R.string.flow_progress_with_total,
+                downloaded,
+                com.tungsten.fcl.util.GameDownloadProgress.formatBytes(snapshot.totalBytes),
+                snapshot.percent
+            )
+        } else {
+            getString(R.string.flow_progress_no_total, downloaded)
+        }
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.stat_sys_download)
-            .setContentTitle(getString(R.string.bg_download_title, BackgroundGameDownload.current().versionId ?: ""))
-            .setContentText(getString(R.string.bg_download_running))
+            .setContentTitle(getString(R.string.bg_download_title, snapshot.versionId ?: ""))
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setOngoing(true)
             .setOnlyAlertOnce(true)
-            .setProgress(0, 0, true)
+            .setProgress(100, snapshot.percent.coerceIn(0, 100), snapshot.totalBytes <= 0)
             .addAction(0, getString(R.string.bg_download_action_cancel), cancelIntent)
             .build()
     }

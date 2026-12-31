@@ -130,6 +130,9 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
     private var lastLoadedVersion: String? = null
     private var lastLoadedTick = -1
     private var modpackHandled = false
+
+    /** 下载流程完成后自动启动游戏（DownloadFlowActivity 触发） */
+    private var pendingAutoLaunch = false
     lateinit var permissionResultLauncher: ActivityResultLauncher<String>
     private lateinit var sharedPreferences: SharedPreferences
     private var rightMenuWidth = 0
@@ -160,6 +163,10 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         modpackHandled = savedInstanceState?.getBoolean("modpack_handled") ?: false
+        // 整合包/下载流程完成后要求自动启动游戏
+        pendingAutoLaunch = pendingAutoLaunch ||
+                (intent?.getBooleanExtra("auto_launch", false) ?: false) ||
+                (savedInstanceState?.getBoolean("auto_launch") ?: false)
         instance = WeakReference(this)
         binding = ActivityMainBinding.inflate(layoutInflater)
         sharedPreferences = getSharedPreferences("launcher", MODE_PRIVATE)
@@ -230,15 +237,13 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
                 }
                 goSetting.setOnClickListener(this@MainActivity)
                 start.setOnClickListener(this@MainActivity)
-                // 空状态「下载 26.4」主按钮：改为后台下载，不阻塞界面
+                // 空状态「下载 26.4」主按钮：进入「启动，我的世界」确认页 + 字节进度加载页
                 emptyDownload264.setOnClickListener {
-                    com.tungsten.fcl.util.BackgroundGameDownload.requestOrToast(
-                        this@MainActivity, "26.4.1"
-                    )
+                    com.tungsten.fcl.util.BackgroundGameDownload.openDownloadFlow(this@MainActivity)
                 }
                 // 空状态「导入整合包」：进入整合包导入向导
                 binding.emptyImportModpack.setOnClickListener {
-                    startActivity(android.content.Intent(this, ModpackImportActivity::class.java))
+                    startActivity(android.content.Intent(this@MainActivity, ModpackImportActivity::class.java))
                 }
                 start.setOnLongClickListener { view ->
                     // RendererSelectDialog 回调前已把选择写入版本设置（usesGlobal 时实为全局设置），
@@ -522,6 +527,24 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleNotificationIntent(intent)
+        if (intent.getBooleanExtra("auto_launch", false)) {
+            pendingAutoLaunch = true
+            tryAutoLaunch()
+        }
+    }
+
+    /** 下载完成后由 DownloadFlowActivity 触发：版本仓库就绪即自动启动游戏 */
+    private fun tryAutoLaunch() {
+        if (!pendingAutoLaunch) return
+        val profile = Profiles.getSelectedProfile()
+        val versionId = profile.selectedVersion
+        if (versionId == null || !profile.repository.isLoaded) {
+            // 仓库仍在加载：稍后重试
+            binding.root.postDelayed({ tryAutoLaunch() }, 1200)
+            return
+        }
+        pendingAutoLaunch = false
+        launchVersion(versionId)
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
@@ -607,6 +630,7 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
     override fun onResume() {
         super.onResume()
         _uiManager?.onResume()
+        tryAutoLaunch()
         if (shouldPlayVideo()) {
             val playing = try {
                 binding.videoView.isPlaying

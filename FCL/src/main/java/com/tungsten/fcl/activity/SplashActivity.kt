@@ -311,15 +311,12 @@ class SplashActivity : FCLActivity() {
             onDone()
             return
         }
-        FCLAlertDialog.Builder(this).apply {
-            setCancelable(false)
-            setAlertLevel(FCLAlertDialog.AlertLevel.INFO)
-            setTitle(getString(R.string.splash_download_title))
-            setMessage(getString(R.string.splash_download_message))
-            setPositiveButton(getString(R.string.splash_download_yes)) { showVersionPicker(onDone) }
-            setNegativeButton(getString(R.string.splash_download_later)) { onDone() }
-            create().show()
-        }
+        // 没有游戏版本：进入「启动，我的世界」确认页（下载进度加载完成后自动进游戏）
+        startActivity(
+            Intent(this, com.tungsten.fcl.activity.DownloadFlowActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        )
+        finish()
     }
 
     private fun showVersionPicker(onDone: () -> Unit) {

@@ -1788,4 +1788,14 @@
     <string name="bg_download_unknown_error">未知错误</string>
     <string name="bg_download_started">已开始后台下载：Minecraft %s</string>
     <string name="bg_download_already">已经有下载任务在后台进行中</string>
+    <string name="flow_confirm_title">准备好进入方块世界了吗</string>
+    <string name="flow_confirm_subtitle">首次启动需要下载 Minecraft 26.4.1，下载过程实时显示进度，完成后自动进入游戏。</string>
+    <string name="flow_confirm_button">启动，我的世界</string>
+    <string name="flow_progress_with_total">已下载 %1$s / 共 %2$s · %3$d%%</string>
+    <string name="flow_progress_no_total">已下载 %1$s…</string>
+    <string name="flow_status_downloading">下载完成后将自动进入游戏</string>
+    <string name="flow_status_starting">下载完成，正在启动 Minecraft…</string>
+    <string name="flow_stop">停止下载</string>
+    <string name="flow_retry_after_cancel">下载已停止，点击按钮重新开始。</string>
+    <string name="flow_retry_after_fail">下载失败：%1$s。点击按钮重试。</string>
 </resources>

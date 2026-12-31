@@ -122,6 +122,10 @@
             android:name=".activity.ModpackImportActivity"
             android:configChanges="keyboardHidden|orientation|screenSize|smallestScreenSize|screenLayout|keyboard|navigation|uiMode"
             android:screenOrientation="sensorLandscape" />
+        <activity
+            android:name=".activity.DownloadFlowActivity"
+            android:configChanges="keyboardHidden|orientation|screenSize|smallestScreenSize|screenLayout|keyboard|navigation|uiMode"
+            android:screenOrientation="sensorLandscape" />
         <service
             android:name=".service.GameDownloadService"
             android:exported="false" />

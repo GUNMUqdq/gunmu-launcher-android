@@ -1941,4 +1941,14 @@
     <string name="bg_download_unknown_error">unknown error</string>
     <string name="bg_download_started">Background download started: Minecraft %s</string>
     <string name="bg_download_already">A download is already running in the background</string>
+    <string name="flow_confirm_title">Ready to build your world</string>
+    <string name="flow_confirm_subtitle">First launch needs Minecraft 26.4.1. It downloads in the background with live progress; the game starts automatically when finished.</string>
+    <string name="flow_confirm_button">Start, Minecraft</string>
+    <string name="flow_progress_with_total">%1$s / %2$s downloaded · %3$d%%</string>
+    <string name="flow_progress_no_total">%1$s downloaded…</string>
+    <string name="flow_status_downloading">Downloading — the game starts automatically when finished</string>
+    <string name="flow_status_starting">Download complete — starting Minecraft…</string>
+    <string name="flow_stop">Stop download</string>
+    <string name="flow_retry_after_cancel">Download stopped. Tap the button to start again.</string>
+    <string name="flow_retry_after_fail">Download failed: %1$s. Tap the button to retry.</string>
 </resources>
