@@ -915,7 +915,7 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
                 findViewById<android.widget.TextView>(textId)
             )
         }
-        val menus = listOf(home, manage, download, controller, multiplayer, setting)
+        val menus = listOf(binding.home, binding.manage, binding.download, binding.controller, binding.multiplayer, binding.setting)
         topItems.forEachIndexed { index, (item, _, _) ->
             item.setOnClickListener { menus[index].performClick() }
         }
