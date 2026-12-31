@@ -364,12 +364,6 @@ class SplashActivity : FCLActivity() {
             builder.name(versionId)
             builder.gameVersion(versionId)
             val task = builder.buildAsync()
-                .whenComplete {
-                    runCatching { Profiles.getSelectedProfile().repository.refreshVersions() }
-                }
-                .thenRunAsync(Schedulers.androidUIThread()) {
-                    runCatching { Profiles.getSelectedProfile().selectedVersion = versionId }
-                }
             val pane = TaskDialog(this, TaskCancellationAction { dlg -> dlg.dismiss() })
             pane.setTitle(getString(R.string.splash_download_installing))
             Schedulers.androidUIThread().execute {
@@ -379,6 +373,10 @@ class SplashActivity : FCLActivity() {
                             runCatching { pane.dismiss() }
                             if (isFinishing || isDestroyed) return@execute
                             if (success) {
+                                runCatching {
+                                    Profiles.getSelectedProfile().repository.refreshVersions()
+                                    Profiles.getSelectedProfile().selectedVersion = versionId
+                                }
                                 FCLAlertDialog.Builder(this@SplashActivity).apply {
                                     setAlertLevel(FCLAlertDialog.AlertLevel.INFO)
                                     setCancelable(false)
