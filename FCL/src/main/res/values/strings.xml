@@ -1839,4 +1839,14 @@
     <string name="splash_download_retry_hint">It may be a network hiccup. Tap Retry, or install manually from the Download tab later.</string>
 
     <string name="splash_download_cancelled">Download cancelled — you can install manually from the Download tab later</string>
+
+    <!-- 棍木启动器 · 一键配置 -->
+    <string name="oneclick_title">One-click setup</string>
+    <string name="oneclick_desc">One-click memory / JVM / version-isolation presets for the selected version (modpack ready)</string>
+    <string name="oneclick_balanced">Balanced (auto memory + default JVM)</string>
+    <string name="oneclick_perf">Modpack mode (4G + G1GC tuned)</string>
+    <string name="oneclick_low">Low-spec (1G)</string>
+    <string name="oneclick_default">Restore defaults</string>
+    <string name="oneclick_applied">Applied — restart the game to take effect</string>
+    <string name="oneclick_no_version">No version selected — install or pick a Minecraft version first</string>
 </resources>

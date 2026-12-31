@@ -32,6 +32,7 @@ import com.tungsten.fcl.activity.MainActivity;
 import com.tungsten.fcl.activity.MusicActivity;
 import com.tungsten.fcl.activity.WallpaperActivity;
 import com.tungsten.fcl.util.AuthorConfig;
+import com.tungsten.fcl.util.OneClickConfig;
 import com.tungsten.fcl.util.PaletteDialog;
 import com.tungsten.fcl.databinding.PageSettingListBinding;
 import com.tungsten.fcl.setting.DownloadSource;
@@ -107,6 +108,9 @@ public class LauncherSettingPage extends FCLPage implements LauncherSettingAdapt
                 break;
             case OPEN_PALETTE:
                 PaletteDialog.show(getContext());
+                break;
+            case OPEN_ONECLICK:
+                OneClickConfig.show(getContext());
                 break;
             case OPEN_MUSIC:
                 getContext().startActivity(new Intent(getContext(), MusicActivity.class));
