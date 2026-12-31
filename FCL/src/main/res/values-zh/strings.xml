@@ -1604,4 +1604,7 @@
     <string name="wallpaper_reset">恢复默认壁纸</string>
     <string name="wallpaper_applied">壁纸已应用</string>
     <string name="wallpaper_apply_failed">应用壁纸失败</string>
+
+    <string name="live_mute_muted">动态壁纸：静音</string>
+    <string name="live_mute_sound">动态壁纸：有声</string>
 </resources>
