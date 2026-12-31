@@ -65,6 +65,25 @@ object BackgroundGameDownload {
      */
     fun requestDownload(context: Context, versionId: String): Boolean {
         if (snapshot.state == State.RUNNING) return false
+        try {
+            return startDownloadInternal(context, versionId)
+        } catch (e: Exception) {
+            // 构建任务或启动服务失败：转为失败状态，由界面提示重试，绝不让流程崩溃
+            com.tungsten.fclcore.util.Logging.LOG.warning("BackgroundGameDownload: start failed: $e")
+            executor = null
+            stopSampling()
+            updateAndNotify {
+                it.copy(
+                    state = State.FAILED,
+                    versionId = versionId,
+                    message = e.javaClass.simpleName + (e.message?.let { m -> ": $m" } ?: "")
+                )
+            }
+            return true
+        }
+    }
+
+    private fun startDownloadInternal(context: Context, versionId: String): Boolean {
         val profile = Profiles.getSelectedProfile()
         val repo = profile.getDependency().getGameRepository()
                 as? com.tungsten.fclcore.game.DefaultGameRepository

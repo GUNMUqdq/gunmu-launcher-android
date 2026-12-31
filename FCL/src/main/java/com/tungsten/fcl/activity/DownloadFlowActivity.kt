@@ -56,6 +56,14 @@ class DownloadFlowActivity : FCLActivity() {
             BackgroundGameDownload.cancel()
             Toast.makeText(this@DownloadFlowActivity, R.string.bg_download_cancelled, Toast.LENGTH_SHORT).show()
         }
+        // 首次进入可以先不下载，直接进启动器
+        findViewById<TextView>(R.id.flow_skip).setOnClickListener {
+            startActivity(
+                Intent(this@DownloadFlowActivity, MainActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            )
+            finish()
+        }
 
         BackgroundGameDownload.addListener(listener)
         render(BackgroundGameDownload.current())
@@ -72,6 +80,7 @@ class DownloadFlowActivity : FCLActivity() {
         statusView.visibility = View.VISIBLE
         stopButton.visibility = View.VISIBLE
         confirmButton.visibility = View.GONE
+        findViewById<TextView>(R.id.flow_skip).visibility = View.GONE
     }
 
     private fun showConfirmMode(message: String? = null) {
@@ -80,6 +89,7 @@ class DownloadFlowActivity : FCLActivity() {
         statusView.visibility = View.GONE
         stopButton.visibility = View.GONE
         confirmButton.visibility = View.VISIBLE
+        findViewById<TextView>(R.id.flow_skip).visibility = View.VISIBLE
         confirmButton.text = getString(R.string.flow_confirm_button)
         subtitleView.text = message ?: getString(R.string.flow_confirm_subtitle)
         titleView.text = getString(R.string.flow_confirm_title)

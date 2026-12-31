@@ -1798,4 +1798,5 @@
     <string name="flow_stop">停止下载</string>
     <string name="flow_retry_after_cancel">下载已停止，点击按钮重新开始。</string>
     <string name="flow_retry_after_fail">下载失败：%1$s。点击按钮重试。</string>
+    <string name="flow_skip">先不下载，直接进入启动器</string>
 </resources>

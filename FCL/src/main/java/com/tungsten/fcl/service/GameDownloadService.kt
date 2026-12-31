@@ -7,8 +7,10 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ServiceInfo
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
+import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.tungsten.fcl.R
 import com.tungsten.fcl.util.BackgroundGameDownload
@@ -54,8 +56,22 @@ class GameDownloadService : Service() {
             BackgroundGameDownload.cancel()
         }
         // 前台服务契约：先展示通知再判断内容，避免 5 秒超时崩溃。
-        startForeground(ONGOING_NOTIFICATION_ID, buildOngoingNotification())
-        foreground = true
+        // Android 14+ 要求声明类型（manifest 中为 dataSync）；若系统仍拒绝，则退化为普通进程内下载，
+        // 不能让启动服务失败把整个流程带崩。
+        try {
+            ServiceCompat.startForeground(
+                this,
+                ONGOING_NOTIFICATION_ID,
+                buildOngoingNotification(),
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+            )
+            foreground = true
+        } catch (e: Exception) {
+            com.tungsten.fclcore.util.Logging.LOG.warning(
+                "GameDownloadService: foreground start failed, continue in-process: " + e
+            )
+            foreground = false
+        }
         onUpdate(BackgroundGameDownload.current())
         return START_NOT_STICKY
     }
