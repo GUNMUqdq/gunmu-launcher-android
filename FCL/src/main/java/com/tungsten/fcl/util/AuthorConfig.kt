@@ -12,14 +12,13 @@ object AuthorConfig {
     private const val PREFS = "gunmu_author"
     const val DEFAULT_CODE = "gunmu2027"
 
-    private const val DEFAULT_ANN_TITLE = "棍木启动器 v1.6.0 整合包向导 + 全新下载流程"
+    private const val DEFAULT_ANN_TITLE = "棍木启动器 v1.6.2 三角洲风格下载页"
     private const val DEFAULT_ANN_CONTENT =
-        "棍木启动器 v1.6.0：\n\n" +
-                "· 新增「导入整合包」向导：支持 CurseForge / Modrinth / MCBBS / MultiMC / 服务端包 / 手动打包 zip\n" +
-                "· 自动识别整合包类型并展示版本信息，模组与依赖自动下载安装\n" +
-                "· 全新「启动，我的世界」下载流程：确认页一键开玩，加载页实时显示已下载 / 共约大小与百分比，完成后自动进入游戏\n" +
-                "· 空状态新增「导入整合包」入口，设置页同步可达\n" +
-                "· 保留反馈中心、音乐、壁纸、作者专属、一键配置与一键汉化\n\n" +
+        "棍木启动器 v1.6.2：\n\n" +
+                "· 下载直接进三角洲风格视频加载页：大百分比、底部进度条、实时字节进度\n" +
+                "· 移除中间确认卡片与旧下载弹窗；右上角可「先不下载」直接进入启动器\n" +
+                "· 下载完成自动进入游戏；保留前台通知与停止按钮\n" +
+                "· 保留整合包导入向导、反馈中心、音乐、壁纸、作者专属、一键配置与一键汉化\n\n" +
                 "由 棍木 (GunMu) 制作维护，基于 Fold Craft Launcher（GPL-3.0）。\n" +
                 "感谢使用，祝你玩得开心！"
 

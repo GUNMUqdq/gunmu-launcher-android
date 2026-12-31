@@ -1,31 +1,31 @@
 package com.tungsten.fcl.activity
 
+import android.content.Context
 import android.content.Intent
+import android.media.MediaPlayer
+import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import android.widget.ProgressBar
 import android.widget.TextView
-import android.widget.Toast
+import android.widget.VideoView
 import com.tungsten.fcl.R
+import com.tungsten.fcl.util.AuthorConfig
 import com.tungsten.fcl.util.BackgroundGameDownload
 import com.tungsten.fcl.util.GameDownloadProgress
 import com.tungsten.fcllibrary.component.FCLActivity
 
 /**
- * 棍木启动器 · 「启动，我的世界」确认页与下载加载页。
- * 没有游戏版本时进入：先展示确认页（大按钮「启动，我的世界」），
- * 点击后转为加载页，底部实时显示字节级进度（已下载 / 共约 / 百分比），
- * 下载完成后自动进入游戏（回主页并触发启动）。
+ * 棍木启动器 · 三角洲风格游戏下载加载页。
+ * 点击「下载」后直接进入本页：全屏视频背景 + 左下状态与字节进度 + 右下大百分比 + 底部进度条。
+ * 下载完成后自动进入游戏；右上角可「先不下载」直接进启动器（后台下载不会中断）。
  */
 class DownloadFlowActivity : FCLActivity() {
 
-    private lateinit var titleView: TextView
-    private lateinit var subtitleView: TextView
-    private lateinit var progressBar: ProgressBar
-    private lateinit var progressText: TextView
-    private lateinit var statusView: TextView
-    private lateinit var confirmButton: TextView
-    private lateinit var stopButton: TextView
+    private var mediaPlayer: MediaPlayer? = null
+    private var launched = false
+
+    private val prefs by lazy { getSharedPreferences("launcher", Context.MODE_PRIVATE) }
 
     private val listener: (BackgroundGameDownload.Snapshot) -> Unit = { snapshot ->
         if (!isFinishing && !isDestroyed) {
@@ -36,118 +36,176 @@ class DownloadFlowActivity : FCLActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_download_flow)
-        titleView = findViewById(R.id.flow_title)
-        subtitleView = findViewById(R.id.flow_subtitle)
-        progressBar = findViewById(R.id.flow_progress_bar)
-        progressText = findViewById(R.id.flow_progress_text)
-        statusView = findViewById(R.id.flow_status)
-        confirmButton = findViewById(R.id.flow_confirm)
-        stopButton = findViewById(R.id.flow_stop)
+        findViewById<TextView>(R.id.flow_brand_title).text = AuthorConfig.title(this)
 
-        confirmButton.setOnClickListener {
-            val ok = BackgroundGameDownload.requestDownload(this@DownloadFlowActivity, DEFAULT_VERSION)
-            if (!ok) {
-                // 已有任务在跑：直接进入进度页
-                showProgressMode()
-            }
-            render(BackgroundGameDownload.current())
+        setupVideo()
+        updateMuteLabel()
+        findViewById<TextView>(R.id.flow_mute).setOnClickListener {
+            val next = !isMuted()
+            prefs.edit().putBoolean("videoBackgroundMuted", next).apply()
+            applyMute()
         }
-        stopButton.setOnClickListener {
-            BackgroundGameDownload.cancel()
-            Toast.makeText(this@DownloadFlowActivity, R.string.bg_download_cancelled, Toast.LENGTH_SHORT).show()
-        }
-        // 首次进入可以先不下载，直接进启动器
         findViewById<TextView>(R.id.flow_skip).setOnClickListener {
-            startActivity(
-                Intent(this@DownloadFlowActivity, MainActivity::class.java)
-                    .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-            )
-            finish()
+            openMain(autoLaunch = false)
+        }
+        findViewById<TextView>(R.id.flow_retry).setOnClickListener {
+            findViewById<TextView>(R.id.flow_retry).visibility = View.GONE
+            if (!BackgroundGameDownload.requestDownload(this@DownloadFlowActivity, DEFAULT_VERSION)) {
+                render(BackgroundGameDownload.current())
+            }
         }
 
         BackgroundGameDownload.addListener(listener)
+        if (BackgroundGameDownload.current().state != BackgroundGameDownload.State.RUNNING) {
+            // 进入即开始下载，不再有中间确认卡片
+            BackgroundGameDownload.requestDownload(this, DEFAULT_VERSION)
+        }
         render(BackgroundGameDownload.current())
+    }
+
+    override fun onResume() {
+        super.onResume()
+        try {
+            if (mediaPlayer == null) setupVideo()
+            else if (mediaPlayer?.isPlaying == false) mediaPlayer?.start()
+        } catch (_: Exception) {
+            mediaPlayer = null
+        }
     }
 
     override fun onDestroy() {
         BackgroundGameDownload.removeListener(listener)
+        try {
+            mediaPlayer?.release()
+        } catch (_: Exception) {
+        }
+        mediaPlayer = null
         super.onDestroy()
     }
 
-    private fun showProgressMode() {
-        progressBar.visibility = View.VISIBLE
-        progressText.visibility = View.VISIBLE
-        statusView.visibility = View.VISIBLE
-        stopButton.visibility = View.VISIBLE
-        confirmButton.visibility = View.GONE
-        findViewById<TextView>(R.id.flow_skip).visibility = View.GONE
-    }
-
-    private fun showConfirmMode(message: String? = null) {
-        progressBar.visibility = View.GONE
-        progressText.visibility = View.GONE
-        statusView.visibility = View.GONE
-        stopButton.visibility = View.GONE
-        confirmButton.visibility = View.VISIBLE
-        findViewById<TextView>(R.id.flow_skip).visibility = View.VISIBLE
-        confirmButton.text = getString(R.string.flow_confirm_button)
-        subtitleView.text = message ?: getString(R.string.flow_confirm_subtitle)
-        titleView.text = getString(R.string.flow_confirm_title)
-    }
-
     private fun render(snapshot: BackgroundGameDownload.Snapshot) {
-        when (snapshot.state) {
-            BackgroundGameDownload.State.IDLE -> showConfirmMode()
+        val status = findViewById<TextView>(R.id.flow_status)
+        val bytesView = findViewById<TextView>(R.id.flow_bytes)
+        val percentView = findViewById<TextView>(R.id.flow_percent)
+        val bar = findViewById<ProgressBar>(R.id.flow_bar)
+        val retry = findViewById<TextView>(R.id.flow_retry)
 
+        when (snapshot.state) {
             BackgroundGameDownload.State.RUNNING -> {
-                showProgressMode()
-                val downloaded = GameDownloadProgress.formatBytes(snapshot.downloadedBytes)
-                val total = snapshot.totalBytes
-                progressText.text = if (total > 0) {
+                retry.visibility = View.GONE
+                val pct = if (snapshot.totalBytes > 0) {
+                    (snapshot.downloadedBytes * 100f / snapshot.totalBytes).coerceIn(0f, 99.9f)
+                } else 0f
+                percentView.text = String.format("%.1f%%", pct)
+                bar.progress = (pct * 10).toInt()
+                status.text = getString(R.string.flow_status_downloading)
+                val d = GameDownloadProgress.formatBytes(snapshot.downloadedBytes)
+                bytesView.text = if (snapshot.totalBytes > 0) {
                     getString(
                         R.string.flow_progress_with_total,
-                        downloaded,
-                        GameDownloadProgress.formatBytes(total),
-                        snapshot.percent
+                        d, GameDownloadProgress.formatBytes(snapshot.totalBytes), pct.toInt()
                     )
                 } else {
-                    getString(R.string.flow_progress_no_total, downloaded)
+                    getString(R.string.flow_progress_no_total, d)
                 }
-                statusView.text = getString(R.string.flow_status_downloading)
-                progressBar.progress = snapshot.percent
             }
 
             BackgroundGameDownload.State.SUCCESS -> {
-                showProgressMode()
-                progressBar.progress = 100
-                progressText.text = getString(R.string.flow_progress_with_total,
-                    GameDownloadProgress.formatBytes(snapshot.downloadedBytes),
-                    GameDownloadProgress.formatBytes(snapshot.totalBytes), 100)
-                statusView.text = getString(R.string.flow_status_starting)
-                stopButton.visibility = View.GONE
-                confirmButton.visibility = View.GONE
-                // 短暂展示完成后启动游戏（回主页并自动触发启动）
-                confirmButton.postDelayed({
-                    if (isFinishing || isDestroyed) return@postDelayed
-                    val intent = Intent(this@DownloadFlowActivity, MainActivity::class.java).apply {
-                        addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                        putExtra("auto_launch", true)
-                    }
-                    startActivity(intent)
-                    finish()
-                }, 700)
+                retry.visibility = View.GONE
+                percentView.text = "100.0%"
+                bar.progress = 1000
+                status.text = getString(R.string.flow_status_starting)
+                bytesView.text = getString(
+                    R.string.flow_bytes_done,
+                    GameDownloadProgress.formatBytes(snapshot.downloadedBytes)
+                )
+                if (!launched) {
+                    launched = true
+                    percentView.postDelayed({
+                        if (!isFinishing && !isDestroyed) openMain(autoLaunch = true)
+                    }, 700)
+                }
             }
 
             BackgroundGameDownload.State.FAILED -> {
-                showConfirmMode(
-                    if (snapshot.cancelled) getString(R.string.flow_retry_after_cancel)
-                    else getString(
+                status.text = if (snapshot.cancelled) {
+                    getString(R.string.flow_retry_after_cancel)
+                } else {
+                    getString(
                         R.string.flow_retry_after_fail,
                         snapshot.message ?: getString(R.string.bg_download_unknown_error)
                     )
+                }
+                bytesView.text = getString(
+                    R.string.flow_bytes_partial,
+                    GameDownloadProgress.formatBytes(snapshot.downloadedBytes)
                 )
+                if (!snapshot.cancelled) retry.visibility = View.VISIBLE
+            }
+
+            BackgroundGameDownload.State.IDLE -> {
+                status.text = getString(R.string.flow_status_downloading)
             }
         }
+    }
+
+    private fun openMain(autoLaunch: Boolean) {
+        val intent = Intent(this@DownloadFlowActivity, MainActivity::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            if (autoLaunch) putExtra("auto_launch", true)
+        }
+        startActivity(intent)
+        finish()
+    }
+
+    private fun setupVideo() {
+        try {
+            val video = findViewById<VideoView>(R.id.flow_video)
+            video.setVideoURI(
+                Uri.parse("android.resource://$packageName/${R.raw.gunmu_default_wallpaper}")
+            )
+            video.setOnPreparedListener { mp ->
+                mediaPlayer = mp
+                mp.isLooping = true
+                fitVideo(mp.videoWidth, mp.videoHeight)
+                applyMute()
+                video.start()
+            }
+            video.setOnErrorListener { _, _, _ -> true }
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun fitVideo(vw: Int, vh: Int) {
+        if (vw <= 0 || vh <= 0) return
+        val dm = resources.displayMetrics
+        val scale = maxOf(dm.widthPixels.toFloat() / vw, dm.heightPixels.toFloat() / vh)
+        val video = findViewById<VideoView>(R.id.flow_video)
+        val lp = video.layoutParams
+        lp.width = (vw * scale).toInt()
+        lp.height = (vh * scale).toInt()
+        video.layoutParams = lp
+        video.translationX = (dm.widthPixels - lp.width) / 2f
+        video.translationY = (dm.heightPixels - lp.height) / 2f
+    }
+
+    private fun isMuted(): Boolean = prefs.getBoolean("videoBackgroundMuted", true)
+
+    private fun applyMute() {
+        mediaPlayer?.let {
+            try {
+                val vol = if (isMuted()) 0f else 0.8f
+                it.setVolume(vol, vol)
+            } catch (_: Exception) {
+                mediaPlayer = null
+            }
+        }
+        updateMuteLabel()
+    }
+
+    private fun updateMuteLabel() {
+        findViewById<TextView>(R.id.flow_mute).text =
+            getString(if (isMuted()) R.string.splash_mute_off else R.string.splash_mute_on)
     }
 
     companion object {

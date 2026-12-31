@@ -1951,5 +1951,9 @@
     <string name="flow_stop">Stop download</string>
     <string name="flow_retry_after_cancel">Download stopped. Tap the button to start again.</string>
     <string name="flow_retry_after_fail">Download failed: %1$s. Tap the button to retry.</string>
+    <string name="flow_skip_short">Skip download</string>
+    <string name="flow_retry_button">Retry download</string>
+    <string name="flow_bytes_done">Total written: %1$s</string>
+    <string name="flow_bytes_partial">Downloaded so far: %1$s</string>
     <string name="flow_skip">Not now — enter launcher without downloading</string>
 </resources>

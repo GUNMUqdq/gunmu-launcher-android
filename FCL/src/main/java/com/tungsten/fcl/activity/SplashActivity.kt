@@ -319,64 +319,6 @@ class SplashActivity : FCLActivity() {
         finish()
     }
 
-    private fun showVersionPicker(onDone: () -> Unit) {
-        setStatus(getString(R.string.splash_status_fetch_versions))
-        try {
-            val versionList = DownloadProviders.getDownloadProvider()
-                .getVersionList(GameComponentType.GAME)
-            val showList = {
-                try {
-                    val versions = versionList.getVersions("")
-                        .filterIsInstance<ComponentRemoteVersion>()
-                        .filter { it.getVersionType() == ComponentRemoteVersion.Type.RELEASE }
-                        .sorted()
-                        .map { it.getGameVersion() }
-                        .distinct()
-                        .take(120)
-                    if (versions.isEmpty()) {
-                        Toast.makeText(this, R.string.splash_download_failed, Toast.LENGTH_SHORT).show()
-                        onDone()
-                    } else {
-                        AlertDialog.Builder(this)
-                            .setTitle(R.string.splash_choose_version)
-                            .setSingleChoiceItems(versions.toTypedArray(), -1) { dialog, which ->
-                                dialog.dismiss()
-                                installVanillaVersion(versions[which], onDone)
-                            }
-                            .setNegativeButton(R.string.splash_download_later) { _, _ -> onDone() }
-                            .setOnCancelListener { onDone() }
-                            .show()
-                    }
-                } catch (_: Exception) {
-                    onDone()
-                }
-            }
-            if (versionList.isLoaded()) {
-                showList()
-            } else {
-                versionList.refreshAsync("").whenComplete(Schedulers.androidUIThread()) { ex: Exception? ->
-                    if (ex != null) {
-                        Toast.makeText(this, R.string.splash_download_failed, Toast.LENGTH_SHORT).show()
-                        onDone()
-                    } else {
-                        showList()
-                    }
-                }.start()
-            }
-        } catch (_: Exception) {
-            onDone()
-        }
-    }
-
-    private fun installVanillaVersion(versionId: String, onDone: () -> Unit) {
-        com.tungsten.fcl.util.QuickDownloadHelper.installVanillaVersion(
-            this,
-            versionId,
-            onStatus = { setStatus(it) },
-            onDone = onDone
-        )
-    }
-
     private fun openMainOrLogin() {
         val noAccount = try {
             Accounts.getAccounts().isEmpty()
