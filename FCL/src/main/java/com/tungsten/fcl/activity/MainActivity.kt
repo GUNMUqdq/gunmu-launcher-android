@@ -1430,9 +1430,14 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
 
     fun setLiveBackgroundVolume() {
         mediaPlayer?.let {
-            val volume = if (isLiveWallpaperMuted()) 0f
-            else sharedPreferences.getInt("videoBackgroundVolume", 100) / 100f
-            it.setVolume(volume, volume)
+            try {
+                val volume = if (isLiveWallpaperMuted()) 0f
+                else sharedPreferences.getInt("videoBackgroundVolume", 100) / 100f
+                it.setVolume(volume, volume)
+            } catch (_: Exception) {
+                // 视频画面被系统回收后 MediaPlayer 可能已失效，忽略并清掉引用，避免崩溃
+                mediaPlayer = null
+            }
         }
     }
 
