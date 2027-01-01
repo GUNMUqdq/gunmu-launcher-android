@@ -59,6 +59,48 @@ object GameDownloadProgress {
         }
     }
 
+    data class VersionBytesEstimate(val total: Long, val assetsReady: Boolean)
+
+    /**
+     * 带可信度标记的版本总大小估算。
+     * assetsReady 为 true 表示版本 JSON、依赖库与资产索引都已计入，
+     * 此时 total 可以作为进度分母与剩余时间依据；否则只能当作下限，不能用于显示"共约/剩余"。
+     */
+    fun estimateVersionBytesDetailed(repo: DefaultGameRepository, versionId: String): VersionBytesEstimate? {
+        return try {
+            val version = repo.readVersionJson(versionId)
+            var total = 0L
+            version.getDownloadInfo()?.let { total += it.getSize().toLong() }
+            version.getLibraries().forEach { lib ->
+                lib.getDownload()?.let { total += it.getSize().toLong() }
+            }
+            val assetIndex = version.getAssetIndex()
+            if (assetIndex != null) {
+                val indexFile = repo.getIndexFile(versionId, assetIndex.getId()).toFile()
+                if (indexFile.isFile) {
+                    val objects = JSONObject(indexFile.readText()).optJSONObject("objects")
+                    if (objects != null && objects.length() > 0) {
+                        var assets = 0L
+                        var complete = true
+                        val keys = objects.keys()
+                        while (keys.hasNext()) {
+                            val entry = objects.getJSONObject(keys.next())
+                            val size = entry.optLong("size", -1L)
+                            if (size < 0L) complete = false else assets += size
+                        }
+                        // 任一资产缺少 size 说明索引不完整，不能作为可信总量
+                        if (complete && total + assets > 0L) {
+                            return VersionBytesEstimate(total + assets, true)
+                        }
+                    }
+                }
+            }
+            if (total > 0L) VersionBytesEstimate(total, false) else null
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     /** 格式化字节为易读字符串（MB） */
     fun formatBytes(bytes: Long): String {
         val mb = bytes / (1024.0 * 1024.0)

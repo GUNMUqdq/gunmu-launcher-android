@@ -94,10 +94,12 @@ class DownloadFlowActivity : FCLActivity() {
     private fun render(snapshot: BackgroundGameDownload.Snapshot) {
         val status = findViewById<TextView>(R.id.flow_status)
         val bytesView = findViewById<TextView>(R.id.flow_bytes)
+        val etaView = findViewById<TextView>(R.id.flow_eta)
         val percentView = findViewById<TextView>(R.id.flow_percent)
         val bar = findViewById<ProgressBar>(R.id.flow_bar)
         val retry = findViewById<TextView>(R.id.flow_retry)
         val skip = findViewById<TextView>(R.id.flow_skip)
+        etaView.visibility = View.GONE
 
         when (snapshot.state) {
             BackgroundGameDownload.State.RUNNING -> {
@@ -128,6 +130,10 @@ class DownloadFlowActivity : FCLActivity() {
                     )
                 } else {
                     getString(R.string.flow_bytes_speed, d, speed)
+                }
+                if (snapshot.etaSeconds >= 0L) {
+                    etaView.text = getString(R.string.flow_eta_remaining, formatEta(snapshot.etaSeconds))
+                    etaView.visibility = View.VISIBLE
                 }
             }
 
@@ -177,6 +183,18 @@ class DownloadFlowActivity : FCLActivity() {
                 status.text = getString(R.string.flow_status_downloading)
                 retry.visibility = View.VISIBLE
             }
+        }
+    }
+
+    private fun formatEta(seconds: Long): String {
+        val s = seconds.coerceIn(0L, 86399L)
+        val hours = s / 3600
+        val minutes = (s % 3600) / 60
+        val secs = s % 60
+        return when {
+            hours > 0 -> getString(R.string.flow_eta_hours, hours, minutes)
+            minutes > 0 -> getString(R.string.flow_eta_minutes, minutes, secs)
+            else -> getString(R.string.flow_eta_seconds, secs.coerceAtLeast(1L))
         }
     }
 

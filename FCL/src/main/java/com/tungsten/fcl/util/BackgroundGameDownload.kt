@@ -9,6 +9,7 @@ import com.tungsten.fcl.service.GameDownloadService
 import com.tungsten.fcl.setting.Profiles
 import com.tungsten.fclcore.fakefx.beans.value.ChangeListener
 import com.tungsten.fclcore.task.DownloadStats
+import com.tungsten.fclcore.task.FetchTask
 import com.tungsten.fclcore.task.FileDownloadTask
 import com.tungsten.fclcore.task.Schedulers
 import com.tungsten.fclcore.task.Task
@@ -43,7 +44,9 @@ object BackgroundGameDownload {
         val speedBytesPerSec: Long = 0,
         val activeCount: Long = 0,
         val host: String = "",
-        val connectingMs: Long = 0
+        val connectingMs: Long = 0,
+        /** 剩余秒数；-1 表示总量或速度尚不可信，UI 应隐藏剩余时间 */
+        val etaSeconds: Long = -1L
     )
 
     private const val DEFAULT_VERSION = "26.4.1"
@@ -65,17 +68,17 @@ object BackgroundGameDownload {
 
     @Volatile private var currentDetail: String? = null
     @Volatile private var lastPushTime = 0L
-    @Volatile private var estimatedTotalBytes = 0L
+    @Volatile private var trustedTotalBytes = 0L
     @Volatile private var nextEstimateTimeMs = 0L
-    private var lastSampleBytes = 0L
+    /** 5 秒滑动窗口内的 (时间戳, 累计字节)，用于计算稳定速度；不再读取全局 DownloadStats.totalBytes */
+    private val speedWindow = ArrayDeque<Pair<Long, Long>>()
+    private var lastProgressMs = 0L
     private var smoothedSpeed = 0.0
+    private var smoothedEta = -1.0
+    private var lastEstimateValue = 0L
+    private var stableEstimateCount = 0
     private var maxOverallFraction = 0.0
 
-    // 目录差值采样基准
-    private var baselineDirSize = 0L
-    private var baselineCacheSize = 0L
-    private var lastSampleDirSize = 0L
-    private var lastSampleTimeMs = 0L
     @Volatile private var sampledBytes = 0L
     @Volatile private var sampledSpeed = 0L
 
@@ -174,23 +177,20 @@ object BackgroundGameDownload {
         synchronized(progressLock) {
             taskProgressMap.clear()
         }
-        DownloadStats.resetSession()
-        estimatedTotalBytes = 0L
+        trustedTotalBytes = 0L
         nextEstimateTimeMs = 0L
-        lastSampleBytes = 0L
+        speedWindow.clear()
+        lastProgressMs = System.currentTimeMillis()
         smoothedSpeed = 0.0
+        smoothedEta = -1.0
+        lastEstimateValue = 0L
+        stableEstimateCount = 0
         maxOverallFraction = 0.0
         currentDetail = null
         lastPushTime = 0L
         sampledBytes = 0L
         sampledSpeed = 0L
-        val baseDir = runCatching {
-            Profiles.getSelectedProfile().repository.baseDirectory
-        }.getOrNull()
-        baselineDirSize = if (baseDir != null) runCatching { GameDownloadProgress.sizeOfDir(baseDir) }.getOrDefault(0L) else 0L
-        lastSampleDirSize = baselineDirSize
-        baselineCacheSize = runCatching { GameDownloadProgress.sizeOfDir(context.cacheDir) }.getOrDefault(0L)
-        lastSampleTimeMs = System.currentTimeMillis()
+        lastProgressMs = System.currentTimeMillis()
     }
 
     private fun runTaskInternal(context: Context, task: Task<*>, versionId: String): Boolean {
@@ -267,6 +267,15 @@ object BackgroundGameDownload {
         return true
     }
 
+    /** 汇总当前任务树内所有 FetchTask 的真实写入字节，与其他下载完全隔离 */
+    private fun sumTrackedBytes(): Long {
+        var sum = 0L
+        for (task in taskProgressMap.keys) {
+            if (task is FetchTask) sum += task.getDownloadedBytes().coerceAtLeast(0L)
+        }
+        return sum
+    }
+
     private fun currentFractionLocked(): Double {
         synchronized(progressLock) {
             if (taskProgressMap.isEmpty()) return 0.0
@@ -305,35 +314,71 @@ object BackgroundGameDownload {
             try {
                 if (snapshot.state != State.RUNNING) return@scheduleWithFixedDelay
                 val now = System.currentTimeMillis()
-                val bytes = DownloadStats.getTotalBytes()
+                // 只统计当前游戏下载任务树自身的字节，避免其他并发下载污染速度与进度
+                val bytes = sumTrackedBytes()
                 val active = DownloadStats.getActiveCount()
+                val before = sampledBytes
+                if (bytes > sampledBytes) {
+                    sampledBytes = bytes
+                    lastProgressMs = now
+                }
+                val hadProgress = sampledBytes > before
 
-                // 速度：按两次采样字节差计算并平滑；长时间无新字节则衰减到 0
-                val dtMs = if (lastSampleTimeMs > 0L) (now - lastSampleTimeMs).coerceAtLeast(1L) else 500L
-                val delta = (bytes - lastSampleBytes).coerceAtLeast(0L)
-                val instantSpeed = delta * 1000.0 / dtMs
-                smoothedSpeed = if (delta > 0L) smoothedSpeed * 0.4 + instantSpeed * 0.6 else smoothedSpeed * 0.25
-                if (smoothedSpeed < 1024 && delta == 0L) smoothedSpeed = 0.0
-                lastSampleBytes = bytes
-                lastSampleTimeMs = now
-                sampledBytes = maxOf(sampledBytes, bytes)
-                sampledSpeed = smoothedSpeed.toLong().coerceAtLeast(0L)
-
-                // 总大小估算（每 8 秒在后台重试直到拿到较完整的估算，仅读已落盘的版本 JSON 与资产索引）
+                // 总大小估算：仅资产索引完整且连续两次一致时，才锁定为可信总量
                 val versionId = snapshot.versionId
                 if (versionId != null && now >= nextEstimateTimeMs) {
                     nextEstimateTimeMs = now + 8000L
                     runCatching {
                         val repo = Profiles.getSelectedProfile().repository
-                        val est = GameDownloadProgress.estimateVersionBytes(repo, versionId)
-                        if (est != null && est > estimatedTotalBytes) estimatedTotalBytes = est
+                        val est = GameDownloadProgress.estimateVersionBytesDetailed(repo, versionId)
+                        if (est != null && est.assetsReady && est.total > 0L) {
+                            stableEstimateCount = if (est.total == lastEstimateValue) stableEstimateCount + 1 else 1
+                            lastEstimateValue = est.total
+                            if (stableEstimateCount >= 2 && est.total > trustedTotalBytes) {
+                                trustedTotalBytes = est.total
+                            }
+                        }
                     }
                 }
 
+                // 速度：5 秒滑动窗口内的实际字节增量 + EMA，避免 500ms 网络抖动被放大成乱跳
+                speedWindow.addLast(now to sampledBytes)
+                while (speedWindow.size > 2 && now - speedWindow.first().first > 5000L) {
+                    speedWindow.removeFirst()
+                }
+                val oldest = speedWindow.first()
+                val spanMs = now - oldest.first
+                val windowReady = spanMs >= 2000L && speedWindow.size >= 2
+                val instantSpeed = if (windowReady && sampledBytes > oldest.second) {
+                    (sampledBytes - oldest.second) * 1000.0 / spanMs
+                } else 0.0
+                val recentlyActive = now - lastProgressMs <= 2500L
+                if (recentlyActive && instantSpeed > 0.0) {
+                    smoothedSpeed = if (smoothedSpeed <= 0.0) instantSpeed
+                    else smoothedSpeed * 0.65 + instantSpeed * 0.35
+                } else {
+                    smoothedSpeed *= 0.3
+                    if (smoothedSpeed < 8192.0) smoothedSpeed = 0.0
+                }
+                sampledSpeed = smoothedSpeed.toLong().coerceAtLeast(0L)
+
+                // 剩余时间：总量可信 + 速度稳定 + 持续有进展时才给出，否则 -1 由 UI 隐藏
+                val remaining = trustedTotalBytes - sampledBytes
+                val eta = if (trustedTotalBytes > 0L && remaining > 0L &&
+                    sampledSpeed >= 64L * 1024L && recentlyActive && windowReady
+                ) {
+                    val raw = remaining.toDouble() / sampledSpeed
+                    smoothedEta = if (smoothedEta <= 0.0) raw else smoothedEta * 0.7 + raw * 0.3
+                    smoothedEta.toLong().coerceIn(0L, 86399L)
+                } else {
+                    smoothedEta = -1.0
+                    -1L
+                }
+
                 val taskFraction = currentFractionLocked()
-                val est = estimatedTotalBytes
-                val rawFraction = if (est > 0L && bytes > 0L) {
-                    (bytes.toDouble() / est).coerceIn(0.0, 0.99)
+                val est = trustedTotalBytes
+                val rawFraction = if (est > 0L && sampledBytes > 0L) {
+                    (sampledBytes.toDouble() / est).coerceIn(0.0, 0.99)
                 } else {
                     // 总大小未就绪前，用已完成任务占比小幅推进
                     taskFraction * 0.3
@@ -347,7 +392,7 @@ object BackgroundGameDownload {
                 val lastByteMs = DownloadStats.getLastByteMs()
                 val connectStartMs = DownloadStats.getConnectStartMs()
                 val connectRef = maxOf(connectStartMs, if (lastByteMs > 0L) lastByteMs else 0L)
-                val connectingMs = if (connectRef > 0L && delta == 0L) (now - connectRef).coerceAtLeast(0L) else 0L
+                val connectingMs = if (connectRef > 0L && !hadProgress) (now - connectRef).coerceAtLeast(0L) else 0L
 
                 val percent = (fraction * 100).toInt().coerceIn(0, 99)
                 val pf = (fraction * 100).toFloat().coerceIn(0f, 99.9f)
@@ -363,7 +408,8 @@ object BackgroundGameDownload {
                             speedBytesPerSec = speedNow,
                             activeCount = active,
                             host = host,
-                            connectingMs = connectingMs
+                            connectingMs = connectingMs,
+                            etaSeconds = eta
                         )
                     } else it
                 }

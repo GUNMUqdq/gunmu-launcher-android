@@ -1814,4 +1814,8 @@
     <string name="flow_back_launcher">返回启动器</string>
     <string name="flow_status_connecting">正在连接 %1$s（已等待 %2$s 秒）</string>
     <string name="flow_bytes_total_speed">已下载 %1$s / 共约 %2$s · %3$s</string>
+    <string name="flow_eta_remaining">剩余约 %1$s</string>
+    <string name="flow_eta_hours">%1$d 小时 %2$d 分</string>
+    <string name="flow_eta_minutes">%1$d 分 %2$d 秒</string>
+    <string name="flow_eta_seconds">%1$d 秒</string>
 </resources>
