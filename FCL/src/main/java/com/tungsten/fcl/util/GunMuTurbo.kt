@@ -25,47 +25,27 @@ object GunMuTurbo {
     private const val MODE_TURBO = "turbo"
     private const val MODE_BALANCED = "balanced"
 
-    internal const val JVM_ARGS =
-        "-XX:+UseG1GC -XX:+UnlockExperimentalVMOptions -XX:+ParallelRefProcEnabled " +
-                "-XX:+DisableExplicitGC -XX:+UseStringDeduplication -XX:+AlwaysPreTouch " +
-                "-XX:+PerfDisableSharedMem " +
-                "-XX:G1NewSizePercent=30 -XX:G1MaxNewSizePercent=40 " +
-                "-XX:G1HeapRegionSize=2M -XX:G1ReservePercent=20 " +
-                "-XX:G1MixedGCLiveThresholdPercent=85 -XX:InitiatingHeapOccupancyPercent=15 " +
-                "-XX:G1MixedGCCountTarget=4 -XX:SurvivorRatio=32 " +
-                "-XX:MaxGCPauseMillis=50"
+    internal val JVM_ARGS: String
+        get() = GunMuGameTweaks.STABLE_JVM_ARGS
 
-    private val TURBO_OPTIONS = mapOf(
-        "renderDistance" to "6",
-        "simulationDistance" to "4",
-        "graphics" to "0",
-        "smoothLighting" to "false",
-        "ao" to "0",
-        "particles" to "0",
-        "mipmapLevels" to "0",
-        "clouds" to "false",
-        "entityDistance" to "50.0",
-        "biomeBlendRadius" to "0",
-        "maxFps" to "260",
-        "enableVsync" to "false",
-        "useVbo" to "true"
-    )
-
-    private val BALANCED_OPTIONS = mapOf(
-        "renderDistance" to "8",
-        "simulationDistance" to "5",
-        "graphics" to "1",
-        "smoothLighting" to "true",
-        "ao" to "1",
-        "particles" to "1",
-        "mipmapLevels" to "2",
-        "clouds" to "true",
-        "entityDistance" to "75.0",
-        "biomeBlendRadius" to "2",
-        "maxFps" to "260",
-        "enableVsync" to "false",
-        "useVbo" to "true"
-    )
+    /** 均衡档保留部分画面效果，但修正 entityDistance（倍率而非百分比）、particles（0=全开，2=最少）与 ao 键值 */
+    private fun balancedOptions(gameVersion: String): Map<String, String> {
+        return mapOf(
+            "renderDistance" to "8",
+            "simulationDistance" to "5",
+            "graphics" to "1",
+            "fancyGraphics" to "true",
+            "ao" to (if (GunMuGameTweaks.isModernVersion(gameVersion)) "true" else "1"),
+            "particles" to "1",
+            "mipmapLevels" to "1",
+            "clouds" to "false",
+            "entityDistance" to "0.8",
+            "biomeBlendRadius" to "1",
+            "maxFps" to "120",
+            "enableVsync" to "false",
+            "useVbo" to "true"
+        )
+    }
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -148,9 +128,11 @@ object GunMuTurbo {
         val profile = Profiles.getSelectedProfile()
         val repository = profile.repository
         val isTurbo = mode == MODE_TURBO
-        val scale = if (isTurbo) 0.75 else 0.85
-        val heap = minOf(3584, deviceHeapCap(ctx))
-        val opts = if (isTurbo) TURBO_OPTIONS else BALANCED_OPTIONS
+        val scale = if (isTurbo) 0.75 else 0.8
+        val heap = minOf(3072, deviceHeapCap(ctx))
+        val gameVersionStr = repository.getGameVersion(versionId).orElse("")
+        val opts = (if (isTurbo) GunMuGameTweaks.steadyVideoOptions(gameVersionStr, true)
+            else balancedOptions(gameVersionStr)).plus("maxFps" to "120")
 
         val cfg = File(repository.getVersionRoot(versionId), "fclversion.cfg")
         val preOptions = File(repository.getRunDirectory(versionId), "options.txt")
@@ -179,7 +161,9 @@ object GunMuTurbo {
         vs.minecraftArgs = effective.minecraftArgs
         vs.isAutoMemory = false
         vs.maxMemory = heap
-        vs.javaArgs = JVM_ARGS
+        vs.javaArgs = GunMuGameTweaks.STABLE_JVM_ARGS + " -Xms${heap}m -Xmx${heap}m"
+        ctx.getSharedPreferences("gunmu_game_tweaks", Context.MODE_PRIVATE)
+            .edit().putBoolean("user_restored_jvm", false).apply()
 
         val runDir = repository.getRunDirectory(versionId)
         val options = File(runDir, "options.txt")
@@ -191,7 +175,7 @@ object GunMuTurbo {
         ms.isForceResolution = false
         ms.isPerformanceMode = false
         ms.isRequestMaxRefreshRate = true
-        ms.fpsLimit = 260
+        ms.fpsLimit = 120
         writeMenuSetting(ms)
 
         // 3. 游戏内画质选项
@@ -227,6 +211,8 @@ object GunMuTurbo {
             }
         }
         prefs(ctx).edit().remove("mode_$versionId").remove("bak_$versionId").apply()
+        ctx.getSharedPreferences("gunmu_game_tweaks", Context.MODE_PRIVATE)
+            .edit().putBoolean("user_restored_jvm", true).apply()
         Toast.makeText(ctx, R.string.turbo_restored, Toast.LENGTH_LONG).show()
     }
 }

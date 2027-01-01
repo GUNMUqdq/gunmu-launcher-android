@@ -116,7 +116,7 @@ class MenuSetting {
         }
 
     /** 帧率上限（写入 options.txt maxFps；260 对应原版「无限制」） */
-    var fpsLimit: Int = 260
+    var fpsLimit: Int = 120
         set(value) {
             if (field == value) return
             field = value
@@ -477,7 +477,7 @@ class MenuSetting {
                 ms.isAutoShowLog = json["autoShowLog"]?.asBoolean ?: false
                 ms.isPerformanceMode = json["performanceMode"]?.asBoolean ?: false
                 ms.isRequestMaxRefreshRate = json["requestMaxRefreshRate"]?.asBoolean ?: true
-                ms.fpsLimit = json["fpsLimit"]?.asInt ?: 260
+                ms.fpsLimit = json["fpsLimit"]?.asInt ?: 120
                 ms.menuPositionX = json["menuPositionX"]?.asDouble ?: 0.5
                 ms.menuPositionY = json["menuPositionY"]?.asDouble ?: 0.5
                 ms.isDisableGesture = json["disableGesture"]?.asBoolean ?: false

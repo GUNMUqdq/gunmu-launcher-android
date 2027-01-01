@@ -384,6 +384,8 @@ class LauncherHelper(
         gameOption.set("startedCleanly", "true")
         gameOption.set("maxFps", GunMuGameTweaks.readFpsLimit().toString())
         gameOption.save()
+        // v1.8.8 稳帧画质一次性迁移（修正树叶透明叠加、ao/particles/entityDistance 错误键值，之后不覆盖用户自调画质）
+        GunMuGameTweaks.applySteadyVideoOptionsOnce(context, runDir, gameVersion)
         // 一次性撤掉 v1.8.4 误加的方块材质包（内部会重读 options.txt 保存，须放在上面的 save() 之后）
         GunMuGameTweaks.cleanupHimBlockPackOnce(context, runDir)
     }

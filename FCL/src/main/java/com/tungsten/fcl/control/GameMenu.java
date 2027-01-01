@@ -9,6 +9,7 @@ import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.util.Log;
 import android.view.InputDevice;
@@ -1676,14 +1677,44 @@ public class GameMenu implements MenuCallback, FCLBridgeCallback {
             return;
         }
         if (checked) {
+            // 给白色 FPS 文字加深色半透明圆角底，避免在天空背景下看不清
+            GradientDrawable pill = new GradientDrawable();
+            pill.setColor(Color.parseColor("#88000000"));
+            pill.setCornerRadius(16f);
+            fpsText.setBackground(pill);
+            int padH = (int) (8 * activity.getResources().getDisplayMetrics().density);
+            int padV = (int) (2 * activity.getResources().getDisplayMetrics().density);
+            fpsText.setPadding(padH, padV, padH, padV);
+            fpsText.setTextColor(Color.WHITE);
+            fpsText.setText("FPS:--");
+
             fpsThread = new Thread(() -> {
+                // FCLBridge.getFps() 底层是「读取后原子清零」的计数器，必须在工作线程按精确时间窗立即读取清零，
+                // 不能放在 UI 线程 lambda 里延迟读取（否则窗口长度漂移造成读数虚抖动）。
                 FCLBridge.getFps();
+                final long periodNs = 1_000_000_000L;
+                long prevTime = System.nanoTime();
+                long nextDeadline = prevTime + periodNs;
                 while (menuSetting.isShowFps() && !Thread.currentThread().isInterrupted()) {
-                    Schedulers.androidUIThread().execute(() -> fpsText.setText("FPS:" + FCLBridge.getFps()));
-                    try {
-                        Thread.sleep(1000);
-                    } catch (InterruptedException ignored) {
+                    long remain = nextDeadline - System.nanoTime();
+                    if (remain > 0) {
+                        try {
+                            Thread.sleep(remain / 1_000_000L, (int) (remain % 1_000_000L));
+                        } catch (InterruptedException e) {
+                            Thread.currentThread().interrupt();
+                            break;
+                        }
                     }
+                    long now = System.nanoTime();
+                    int frames = FCLBridge.getFps();
+                    long elapsed = now - prevTime;
+                    prevTime = now;
+                    nextDeadline += periodNs;
+                    if (nextDeadline - now < periodNs / 2) {
+                        nextDeadline = now + periodNs;
+                    }
+                    final int fpsValue = elapsed > 0 ? (int) Math.round(frames * 1_000_000_000.0 / (double) elapsed) : 0;
+                    Schedulers.androidUIThread().execute(() -> fpsText.setText("FPS:" + fpsValue));
                 }
             });
             fpsThread.setName("FCL FPS Thread");
@@ -1693,6 +1724,7 @@ public class GameMenu implements MenuCallback, FCLBridgeCallback {
                 fpsThread.interrupt();
                 fpsThread = null;
             }
+            fpsText.setBackground(null);
             fpsText.setText("");
         }
     }

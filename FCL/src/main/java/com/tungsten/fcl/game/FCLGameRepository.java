@@ -441,8 +441,8 @@ public class FCLGameRepository extends DefaultGameRepository {
                 .setGameArguments(StringUtils.tokenize(vs.getMinecraftArgs()))
                 .setJavaArguments(StringUtils.tokenize(vs.getJavaArgs()))
                 .setMaxMemory(maxMemory)
-                // Xms=Xmx 会让 G1 按峰值全量提交物理内存且不收缩堆，白占内存易触发系统杀进程与温控，故 Xms 取小值让堆按需增长
-                .setMinMemory(Math.min(512, maxMemory))
+                // Xms 与 Xmx 对齐：避免堆从 512MB 边玩边向上反复扩容触发整堆停顿尖刺（玩家自定义 -Xms 仍由 CommandBuilder 优先保留）
+                .setMinMemory(maxMemory)
                 // 口径与 JVMActivity surface 回调、GameMenu.refreshWindowsSize 一致：宽度含 cursorOffset
                 .setWidth(FCLBridge.FORCE_RESOLUTION ? FCLBridge.FORCE_RESOLUTION_WIDTH : (int) ((AndroidUtilKt.getScreenWidth() + cursorOffset) * scaleFactor))
                 .setHeight(FCLBridge.FORCE_RESOLUTION ? FCLBridge.FORCE_RESOLUTION_HEIGHT : (int) (AndroidUtilKt.getScreenHeight() * scaleFactor))
