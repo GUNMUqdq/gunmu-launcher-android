@@ -8,6 +8,9 @@ import java.util.concurrent.atomic.AtomicLong;
  */
 public final class DownloadStats {
     private static final AtomicLong totalBytes = new AtomicLong(0L);
+    /** 当前前台下载会话内真实写入的字节，避免跨启动会话累加 */
+    private static final AtomicLong sessionBytes = new AtomicLong(0L);
+    private static volatile boolean sessionActive = false;
     private static final AtomicLong activeCount = new AtomicLong(0L);
     private static final AtomicLong connectCount = new AtomicLong(0L);
     private static final AtomicLong failCount = new AtomicLong(0L);
@@ -23,6 +26,8 @@ public final class DownloadStats {
 
     public static void resetSession() {
         totalBytes.set(0L);
+        sessionBytes.set(0L);
+        sessionActive = false;
         activeCount.set(0L);
         connectCount.set(0L);
         failCount.set(0L);
@@ -55,14 +60,25 @@ public final class DownloadStats {
         }
     }
 
+    public static void beginSession() {
+        sessionBytes.set(0L);
+        sessionActive = true;
+    }
+
+    public static void endSession() {
+        sessionActive = false;
+    }
+
     public static void addBytes(long n) {
         if (n > 0) {
             totalBytes.addAndGet(n);
+            if (sessionActive) sessionBytes.addAndGet(n);
             lastByteMs = System.currentTimeMillis();
         }
     }
 
     public static long getTotalBytes() { return totalBytes.get(); }
+    public static long getSessionBytes() { return sessionBytes.get(); }
     public static long getActiveCount() { return activeCount.get(); }
     public static long getConnectCount() { return connectCount.get(); }
     public static long getFailCount() { return failCount.get(); }

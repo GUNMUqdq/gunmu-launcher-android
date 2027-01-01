@@ -101,10 +101,14 @@ object GameDownloadProgress {
         }
     }
 
-    /** 格式化字节为易读字符串（MB） */
+    /** 格式化字节为易读字符串（不足 1 MB 显示 KB，避免显示成 0.0 MB） */
     fun formatBytes(bytes: Long): String {
-        val mb = bytes / (1024.0 * 1024.0)
-        return if (mb >= 1000) String.format("%.2f GB", mb / 1024.0)
-        else String.format("%.1f MB", mb)
+        val safe = bytes.coerceAtLeast(0L)
+        val mb = safe / (1024.0 * 1024.0)
+        return when {
+            mb >= 1000 -> String.format("%.2f GB", mb / 1024.0)
+            mb >= 1.0 -> String.format("%.1f MB", mb)
+            else -> String.format("%.0f KB", safe / 1024.0)
+        }
     }
 }

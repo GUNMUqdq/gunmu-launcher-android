@@ -404,7 +404,7 @@ public abstract class FetchTask<T> extends Task<T> {
         /** 每个连接的观测窗口时长 */
         static final long WINDOW_NANOS = TimeUnit.SECONDS.toNanos(10);
         /** 不触发慢速判定的最低速度（字节/秒） */
-        static final long MIN_BYTES_PER_SECOND = 128 * 1024;
+        static final long MIN_BYTES_PER_SECOND = 48 * 1024;
 
         /** 当前观测窗口的开始时间（单调时钟） */
         private long started;
