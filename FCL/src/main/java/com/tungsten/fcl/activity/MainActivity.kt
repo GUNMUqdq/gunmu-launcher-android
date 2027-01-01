@@ -16,9 +16,11 @@ import android.provider.Settings
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewGroup
 import android.view.ViewConfiguration
 import android.view.animation.BounceInterpolator
 import android.view.animation.OvershootInterpolator
+import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
@@ -72,6 +74,10 @@ import com.tungsten.fcl.ui.version.VersionListViewModel
 import com.tungsten.fcl.ui.version.Versions
 import com.tungsten.fcl.upgrade.UpdateChecker
 import com.tungsten.fcl.util.LegalAgreement
+import com.tungsten.fcl.util.NotchAdapter
+import com.tungsten.fcl.social.FriendManager
+import com.tungsten.fcl.social.FriendsView
+import com.tungsten.fcl.social.SocialNotifier
 import com.tungsten.fclauncher.utils.FCLPath
 import com.tungsten.fclcore.auth.Account
 import com.tungsten.fclcore.auth.authlibinjector.AuthlibInjectorAccount
@@ -173,6 +179,8 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
         setContentView(binding.root)
         swapMenus = sharedPreferences.getBoolean("swapMenus", false)
         applyMenuPosition()
+        setupNotchSafeArea()
+        setupFriendsOverlay()
         // 协议版本更新后，进程被回收再由系统直接恢复主界面时不会经过启动页：回到启动页重新确认
         if (!LegalAgreement.isAccepted(this)) {
             startActivity(Intent(this, SplashActivity::class.java))
@@ -541,10 +549,86 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
         if (keyCode == KeyEvent.KEYCODE_BACK) {
+            if (friendsOpen) {
+                closeFriends()
+                return true
+            }
             _uiManager?.onBackPressed()
             return true
         }
         return super.onKeyDown(keyCode, event)
+    }
+
+    // ---------------- 好友与组队入口 ----------------
+
+    private var friendsView: FriendsView? = null
+    @Volatile
+    private var friendsOpen = false
+
+    private val socialBadgeCallback = object : FriendManager.Callback {
+        override fun onUnreadChanged() {
+            runOnUiThread { updateFriendsBadge() }
+        }
+
+        override fun onRequestsChanged() {
+            runOnUiThread { updateFriendsBadge() }
+        }
+    }
+
+    private fun setupFriendsOverlay() {
+        binding.topFriends.setOnClickListener {
+            if (friendsOpen) closeFriends() else openFriends()
+        }
+        binding.topFriends.setOnLongClickListener {
+            Toast.makeText(this, "好友与组队：发消息、拉好友组队开黑", Toast.LENGTH_SHORT).show()
+            true
+        }
+        val d = resources.displayMetrics.density
+        NotchAdapter.attachSafePadding(
+            binding.friendsOverlay,
+            (14 * d).toInt(), (10 * d).toInt(), (14 * d).toInt(), (10 * d).toInt()
+        )
+        SocialNotifier.init(this)
+        FriendManager.getInstance(this).start()
+        FriendManager.getInstance(this).addCallback(socialBadgeCallback)
+        updateFriendsBadge()
+    }
+
+    @JvmOverloads
+    fun openFriends(peerUid: String = "", tab: String = "private") {
+        if (isFinishing || isDestroyed) return
+        friendsOpen = true
+        val view = friendsView ?: FriendsView(this, this, { closeFriends() }).also {
+            friendsView = it
+        }
+        if (view.parent == null) {
+            binding.friendsOverlay.addView(
+                view,
+                FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT
+                )
+            )
+        }
+        binding.friendsOverlay.visibility = View.VISIBLE
+        view.navigateTo(peerUid, tab)
+        updateFriendsBadge()
+    }
+
+    fun closeFriends() {
+        friendsOpen = false
+        binding.friendsOverlay.visibility = View.GONE
+        updateFriendsBadge()
+    }
+
+    private fun updateFriendsBadge() {
+        val count = FriendManager.getInstance(this).totalUnread()
+        val badge = binding.topFriendsBadge
+        badge.visibility = if (count > 0) View.VISIBLE else View.GONE
+        badge.text = if (count > 99) "99+" else count.toString()
+        binding.topFriends.setBackgroundResource(
+            if (friendsOpen) R.drawable.bg_top_item_selected else R.drawable.bg_top_item
+        )
     }
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
@@ -645,6 +729,55 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
         // 亮暗切换时 FCLActivity.onConfigurationChanged 会调 refreshTheme，
         // 背景由 themeRefreshListener 统一刷新；强制亮/暗模式（AppCompat 不触发
         // onConfigurationChanged）由 LauncherSettingPage 切换时显式 refreshTheme
+        binding.root.post { applyNotchSafeMargins() }
+    }
+
+    private val notchModeRefresh = Runnable {
+        ThemeEngine.getInstance().applyFullscreen(window, ThemeEngine.getInstance().getTheme().fullscreen)
+        binding.root.post { applyNotchSafeMargins() }
+    }
+
+    /** 异形屏适配：智能避让模式下按真实挖孔内边距内缩顶栏、左右侧栏与底部灵动岛，背景保持满铺 */
+    private fun setupNotchSafeArea() {
+        binding.root.setOnApplyWindowInsetsListener { v, insets ->
+            applyNotchSafeMargins()
+            insets
+        }
+        NotchAdapter.addModeListener(notchModeRefresh)
+        binding.root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) {
+                v.post { applyNotchSafeMargins() }
+                runCatching { v.requestApplyInsets() }
+            }
+
+            override fun onViewDetachedFromWindow(v: View) {
+                NotchAdapter.removeModeListener(notchModeRefresh)
+            }
+        })
+        binding.root.post { applyNotchSafeMargins() }
+    }
+
+    private fun applyNotchSafeMargins() {
+        val density = resources.displayMetrics.density
+        val ins = NotchAdapter.safeInsetsForView(binding.root, NotchAdapter.getMode(this))
+        fun View.setBaseMargins(l: Int, t: Int, r: Int, b: Int) {
+            val lp = layoutParams as? ConstraintLayout.LayoutParams ?: return
+            lp.marginStart = l
+            lp.leftMargin = l
+            lp.topMargin = t
+            lp.marginEnd = r
+            lp.rightMargin = r
+            lp.bottomMargin = b
+            layoutParams = lp
+        }
+        binding.leftMenu.setBaseMargins(ins[0], ins[1], 0, ins[3])
+        binding.rightMenu.setBaseMargins(0, ins[1], ins[2], ins[3])
+        binding.topMenu.setBaseMargins(ins[0], (8 * density).toInt() + ins[1], ins[2], 0)
+        val titleLp = binding.title.layoutParams as? ConstraintLayout.LayoutParams
+        if (titleLp != null) {
+            titleLp.bottomMargin = (15 * density).toInt() + ins[3]
+            binding.title.layoutParams = titleLp
+        }
     }
 
     /** 按当前亮暗模式加载主界面背景（Theme.getBackground 按亮暗动态返回）。
@@ -666,6 +799,8 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
 
     override fun onDestroy() {
         super.onDestroy()
+        runCatching { FriendManager.getInstance(this).removeCallback(socialBadgeCallback) }
+        NotchAdapter.removeModeListener(notchModeRefresh)
         ThemeEngine.getInstance().removeRefreshListener(themeRefreshListener)
         // 配置变化重建后 ViewModel 保留：下载页缓存在其中的列表 adapter 仍引用本实例及其页面视图，及时释放
         if (isChangingConfigurations) {
@@ -830,6 +965,9 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
             }
             itemSet.applyTo(leftMenu)
         }
+        if (::binding.isInitialized && binding.root.height > 0) {
+            binding.root.post { applyNotchSafeMargins() }
+        }
         updateLeftMenuBackground()
         binding.rightMenu.setBackgroundResource(
             if (swapMenus) R.drawable.bg_right_menu_swapped else R.drawable.bg_right_menu
@@ -947,7 +1085,10 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
         }
         val menus = listOf(binding.home, binding.manage, binding.download, binding.controller, binding.multiplayer, binding.setting)
         topItems.forEachIndexed { index, (item, _, _) ->
-            item.setOnClickListener { menus[index].performClick() }
+            item.setOnClickListener {
+                if (friendsOpen) closeFriends()
+                menus[index].performClick()
+            }
         }
         updateTopMenu(0)
     }

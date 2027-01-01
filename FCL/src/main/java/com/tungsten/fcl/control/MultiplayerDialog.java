@@ -62,10 +62,23 @@ public class MultiplayerDialog extends FCLDialog implements View.OnClickListener
 
     private final ArrayList<StateBindingUI> allUI;
     private final FCLAlertDialog logDialog;
+    private final WaitingUI waitingUI;
+    private final int dialogWidth;
+    private final int dialogHeight;
+    private String autoJoinRoom;
+    private boolean autoJoinTriggered = false;
+    private int autoJoinRetries = 0;
 
     public MultiplayerDialog(@NonNull Context context, FCLActivity activity, int width, int height) {
+        this(context, activity, width, height, null);
+    }
+
+    public MultiplayerDialog(@NonNull Context context, FCLActivity activity, int width, int height, @androidx.annotation.Nullable String autoJoinRoom) {
         super(context);
         this.activity = activity;
+        this.dialogWidth = width;
+        this.dialogHeight = height;
+        this.autoJoinRoom = autoJoinRoom != null && !autoJoinRoom.trim().isEmpty() ? autoJoinRoom.trim() : null;
         setCancelable(false);
         Objects.requireNonNull(getWindow()).setLayout(width, height);
         setContentView(R.layout.dialog_multiplyer_menu);
@@ -79,7 +92,7 @@ public class MultiplayerDialog extends FCLDialog implements View.OnClickListener
         Objects.requireNonNull(logBtn).setOnClickListener(this);
         Objects.requireNonNull(negative).setOnClickListener(this);
 
-        WaitingUI waitingUI = new WaitingUI(context, this, R.layout.view_multiplayer_waiting);
+        waitingUI = new WaitingUI(context, this, R.layout.view_multiplayer_waiting);
         HostScanningUI hostScanningUI = new HostScanningUI(context, this, R.layout.view_multiplayer_scanning);
         HostStartingUI hostStartingUI = new HostStartingUI(context, this, R.layout.view_multiplayer_starting);
         HostOkUI hostOkUI = new HostOkUI(context, this, R.layout.view_multiplayer_host_guest_ok);
@@ -121,7 +134,46 @@ public class MultiplayerDialog extends FCLDialog implements View.OnClickListener
                 }
             }
             switchUI(newValue);
+            if (newValue instanceof TerracottaState.Waiting) {
+                stateUIContainer.post(this::maybeAutoJoin);
+            }
         });
+    }
+
+    @Override
+    public void show() {
+        super.show();
+        if (getWindow() != null) {
+            getWindow().setLayout(dialogWidth, dialogHeight);
+        }
+        autoJoinRetries = 0;
+        autoJoinTriggered = false;
+        stateUIContainer.postDelayed(this::maybeAutoJoin, 300);
+    }
+
+    /** 好友/组队邀请传入联机房间号后自动执行加入流程 */
+    public void joinRoom(@NonNull String code) {
+        autoJoinRoom = code.trim();
+        autoJoinTriggered = false;
+        autoJoinRetries = 0;
+        if (!isShowing()) {
+            show();
+        } else {
+            stateUIContainer.post(this::maybeAutoJoin);
+        }
+    }
+
+    private void maybeAutoJoin() {
+        if (autoJoinRoom == null || autoJoinTriggered || !isShowing()) return;
+        if (Terracotta.stateProperty().get() instanceof TerracottaState.Waiting) {
+            autoJoinTriggered = true;
+            String code = autoJoinRoom;
+            autoJoinRoom = null;
+            waitingUI.joinWithCode(code);
+        } else if (autoJoinRetries < 40) {
+            autoJoinRetries++;
+            stateUIContainer.postDelayed(this::maybeAutoJoin, 500);
+        }
     }
 
     @Override
@@ -199,42 +251,7 @@ public class MultiplayerDialog extends FCLDialog implements View.OnClickListener
                 player = getContext().getString(R.string.terracotta_player_anonymous);
             final String finalPlayer = player;
 
-            inviteCodeInputDialog = new InviteCodeInputDialog(getContext(), code -> {
-                host.setEnabled(false);
-                guest.setEnabled(false);
-                Objects.requireNonNull(getParent().progressBar).setVisibility(View.VISIBLE);
-                fetchNodesAsync()
-                        .thenAcceptAsync(nodes -> {
-                            List<String> nodeList = new ArrayList<>();
-                            for (URI node : nodes) {
-                                nodeList.add(node.toString());
-                            }
-                            try {
-                                boolean success = Terracotta.setGuesting(code, finalPlayer, nodeList);
-                                if (success)
-                                    return;
-
-                                host.setEnabled(true);
-                                guest.setEnabled(true);
-                                Objects.requireNonNull(getParent().progressBar).setVisibility(View.GONE);
-                                Toast.makeText(getContext(), getContext().getString(R.string.terracotta_status_waiting_guest_prompt_invalid), Toast.LENGTH_SHORT).show();
-                            } catch (Exception e) {
-                                Logging.LOG.log(Level.SEVERE, "MultiplayerDialog: setGuesting failed", e);
-                                host.setEnabled(true);
-                                guest.setEnabled(true);
-                                Objects.requireNonNull(getParent().progressBar).setVisibility(View.GONE);
-                            }
-                        }, Schedulers.androidUIThread())
-                        .exceptionally(e -> {
-                            Logging.LOG.log(Level.SEVERE, "MultiplayerDialog: fetch chain failed", e);
-                            Schedulers.androidUIThread().execute(() -> {
-                                host.setEnabled(true);
-                                guest.setEnabled(true);
-                                Objects.requireNonNull(getParent().progressBar).setVisibility(View.GONE);
-                            });
-                            return null;
-                        });
-            });
+            inviteCodeInputDialog = new InviteCodeInputDialog(getContext(), this::joinWithCode);
 
             host.setOnClickListener(v -> {
                 host.setEnabled(false);
@@ -284,6 +301,51 @@ public class MultiplayerDialog extends FCLDialog implements View.OnClickListener
                 }
             }, "TerracottaNodeFetch", true);
             return future;
+        }
+
+        void joinWithCode(String code) {
+            if (Terracotta.parseRoomCode(code) == null) {
+                Toast.makeText(getContext(), getContext().getString(R.string.terracotta_status_waiting_guest_prompt_invalid), Toast.LENGTH_SHORT).show();
+                return;
+            }
+            String player = getParent().activity.getIntent().getStringExtra("TERRACOTTA_PLAYER");
+            if (player == null)
+                player = getContext().getString(R.string.terracotta_player_anonymous);
+            final String finalPlayer = player;
+            host.setEnabled(false);
+            guest.setEnabled(false);
+            Objects.requireNonNull(getParent().progressBar).setVisibility(View.VISIBLE);
+            fetchNodesAsync()
+                    .thenAcceptAsync(nodes -> {
+                        List<String> nodeList = new ArrayList<>();
+                        for (URI node : nodes) {
+                            nodeList.add(node.toString());
+                        }
+                        try {
+                            boolean success = Terracotta.setGuesting(code, finalPlayer, nodeList);
+                            if (success)
+                                return;
+
+                            host.setEnabled(true);
+                            guest.setEnabled(true);
+                            Objects.requireNonNull(getParent().progressBar).setVisibility(View.GONE);
+                            Toast.makeText(getContext(), getContext().getString(R.string.terracotta_status_waiting_guest_prompt_invalid), Toast.LENGTH_SHORT).show();
+                        } catch (Exception e) {
+                            Logging.LOG.log(Level.SEVERE, "MultiplayerDialog: setGuesting failed", e);
+                            host.setEnabled(true);
+                            guest.setEnabled(true);
+                            Objects.requireNonNull(getParent().progressBar).setVisibility(View.GONE);
+                        }
+                    }, Schedulers.androidUIThread())
+                    .exceptionally(e -> {
+                        Logging.LOG.log(Level.SEVERE, "MultiplayerDialog: fetch chain failed", e);
+                        Schedulers.androidUIThread().execute(() -> {
+                            host.setEnabled(true);
+                            guest.setEnabled(true);
+                            Objects.requireNonNull(getParent().progressBar).setVisibility(View.GONE);
+                        });
+                        return null;
+                    });
         }
 
         @Override

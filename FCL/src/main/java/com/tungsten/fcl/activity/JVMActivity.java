@@ -125,6 +125,8 @@ public class JVMActivity extends FCLActivity implements TextureView.SurfaceTextu
         }
 
         addContentView(menu.getLayout(), new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        // 异形屏适配：游戏抽屉菜单避让挖孔，触控板几何与游戏渲染画面保持不变
+        com.tungsten.fcl.util.NotchAdapter.attachDrawerSafeArea(menu.getLayout());
 
         applyMaxRefreshRatePolicy();
         DisplayManager displayManager = (DisplayManager) getSystemService(Context.DISPLAY_SERVICE);

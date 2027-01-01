@@ -1894,4 +1894,45 @@
     <string name="turbo_no_version">请先选择或安装一个游戏版本</string>
     <string name="turbo_detail_turbo">75% 渲染缩放 · 视距 6 · Fast 画质 · 关云/AO/平滑光照/粒子 · 60 FPS 上限 · G1GC + 2.5G 堆 · 持续性能模式</string>
     <string name="turbo_detail_balanced">85% 渲染缩放 · 视距 8 · 保留光照与粒子 · 60 FPS 上限 · G1GC + 3G 堆 · 持续性能模式</string>
+
+    <!-- GunMu v1.8.16 异形屏与好友组队 -->
+    <string name="top_friends">好友</string>
+    <string name="menu_friends_party">好友组队</string>
+    <string name="settings_launcher_notch_mode">异形屏模式</string>
+    <string name="settings_launcher_notch_mode_smart">智能避让（推荐）</string>
+    <string name="settings_launcher_notch_mode_full">全屏铺满</string>
+    <string name="settings_launcher_notch_mode_letterbox">避让留边</string>
+    <string name="settings_launcher_notch_mode_desc">适配刘海/水滴/挖孔/圆角屏。智能避让：画面铺满无黑边，按钮自动避开摄像头（旋转自动换边）；全屏铺满：所有内容延伸到挖孔区域；避让留边：系统留黑边完全避开挖孔。</string>
+    <string name="friends_panel_title">好友与组队</string>
+    <string name="friends_conn_online">已连接 · 实时在线</string>
+    <string name="friends_conn_connecting">连接中…（离线消息会自动保留）</string>
+    <string name="friends_edit_name">改昵称</string>
+    <string name="friends_share_code_hint">把好友码发给对方即可互加好友</string>
+    <string name="friends_copy_code">复制好友码</string>
+    <string name="friends_tab_private">私聊</string>
+    <string name="friends_tab_party">队伍</string>
+    <string name="friends_tab_requests">申请</string>
+    <string name="friends_input_code_hint">输入好友码 如 XXXX-XXXX</string>
+    <string name="friends_add">添加</string>
+    <string name="friends_no_party_desc">创建队伍后可以把好友拉进组队群聊，一键分享联机房间号一起开黑。</string>
+    <string name="friends_create_party">创建队伍</string>
+    <string name="friends_party_code_hint">队伍码</string>
+    <string name="friends_join_party">加入</string>
+    <string name="friends_copy_code_short">复制</string>
+    <string name="friends_leave_party">退出</string>
+    <string name="friends_join_room_now">一键进房</string>
+    <string name="friends_share_room_short">发房间号</string>
+    <string name="friends_open_multi_window">联机窗口（开房/管理）</string>
+    <string name="friends_no_requests">暂无待处理的好友申请</string>
+    <string name="friends_add_back">加好友</string>
+    <string name="friends_invite_party">拉组队</string>
+    <string name="friends_remove">删除好友</string>
+    <string name="friends_send_room">发房间号</string>
+    <string name="friends_input_message_hint">输入消息…</string>
+    <string name="friends_send">发送</string>
+    <string name="friends_select_chat_hint">从左侧选择一位好友开始聊天，
+或点上方「队伍」创建队伍、拉好友开黑</string>
+    <string name="friends_accept">同意</string>
+    <string name="friends_reject">拒绝</string>
+    <string name="friends_mp_entry_sub">互发消息、加好友、拉好友组队一键开黑</string>
 </resources>

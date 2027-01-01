@@ -5,19 +5,22 @@
     android:id="@+id/background"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:tag="full_bleed_safe_margins"
     android:transitionName="background"
     tools:context=".activity.SplashActivity">
 
     <VideoView
         android:id="@+id/splash_video"
         android:layout_width="match_parent"
-        android:layout_height="match_parent" />
+        android:layout_height="match_parent"
+        android:tag="no_safe_margin" />
 
     <View
         android:id="@+id/splash_scrim"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="@drawable/bg_splash_scrim" />
+        android:background="@drawable/bg_splash_scrim"
+        android:tag="no_safe_margin" />
 
     <LinearLayout
         android:id="@+id/splash_brand"

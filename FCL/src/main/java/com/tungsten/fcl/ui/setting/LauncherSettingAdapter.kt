@@ -81,6 +81,7 @@ enum class LauncherSettingTag {
     SWITCH_ALLOW_SCREENSHOTS,
 
     // Spinner 行
+    SPINNER_NOTCH_MODE,
     SPINNER_LANGUAGE,
     SPINNER_UI_SCALE,
     SPINNER_THEME_MODE,
@@ -376,9 +377,21 @@ class LauncherSettingAdapter(
             ),
             Row.SwitchRow(
                 R.string.settings_launcher_ignore_notch,
-                { ThemeEngine.getInstance().getTheme().fullscreen },
+                { com.tungsten.fcl.util.NotchAdapter.getMode(context) == com.tungsten.fcl.util.NotchAdapter.MODE_FULL },
                 LauncherSettingTag.SWITCH_IGNORE_NOTCH,
                 R.string.settings_launcher_ignore_notch_desc,
+                group = SettingGroup.Launcher
+            ),
+            Row.SpinnerRow(
+                R.string.settings_launcher_notch_mode,
+                listOf(
+                    context.getString(R.string.settings_launcher_notch_mode_smart),
+                    context.getString(R.string.settings_launcher_notch_mode_full),
+                    context.getString(R.string.settings_launcher_notch_mode_letterbox)
+                ),
+                com.tungsten.fcl.util.NotchAdapter.getMode(context),
+                LauncherSettingTag.SPINNER_NOTCH_MODE,
+                R.string.settings_launcher_notch_mode_desc,
                 group = SettingGroup.Launcher
             ),
             Row.SwitchRow(

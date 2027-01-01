@@ -1,11 +1,9 @@
 package com.mio.util
 
 import android.app.Activity
-import android.content.res.Configuration
-import android.graphics.Rect
 import android.os.Build
 import android.util.DisplayMetrics
-import com.tungsten.fcllibrary.component.theme.ThemeEngine
+import com.tungsten.fcl.util.NotchAdapter
 
 object DisplayUtil {
     @JvmField
@@ -20,18 +18,23 @@ object DisplayUtil {
 
     @JvmStatic
     fun getDisplayMetrics(activity: Activity): DisplayMetrics {
-        var displayMetrics = DisplayMetrics()
+        val displayMetrics = DisplayMetrics()
         if (activity.isInMultiWindowMode || activity.isInPictureInPictureMode) {
-            displayMetrics = activity.resources.displayMetrics
+            displayMetrics.setTo(activity.resources.displayMetrics)
         } else {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 activity.display.getRealMetrics(displayMetrics)
             } else {
-                activity.windowManager.getDefaultDisplay().getRealMetrics(displayMetrics)
+                @Suppress("DEPRECATION")
+                activity.windowManager.defaultDisplay.getRealMetrics(displayMetrics)
             }
-            if (!ThemeEngine.getInstance().getTheme().fullscreen) {
-                if (activity.resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT) displayMetrics.heightPixels -= notchSize
-                else displayMetrics.widthPixels -= notchSize
+            val mode = NotchAdapter.getMode(activity)
+            val decor = activity.window.decorView
+            // 系统黑边避让（NEVER）下窗口尺寸已被系统缩减，不能再手动扣一次挖孔导致双重缩小；
+            // 智能避让下窗口铺满挖孔区域，交互控件走安全区 margin，也不扣减画面尺寸。
+            if (mode == NotchAdapter.MODE_LETTERBOX && decor.width > 0 && decor.height > 0) {
+                displayMetrics.widthPixels = decor.width
+                displayMetrics.heightPixels = decor.height
             }
         }
         return displayMetrics
@@ -39,12 +42,13 @@ object DisplayUtil {
 
     @JvmStatic
     fun refreshDisplayMetrics(activity: Activity) {
+        computeNotchSize(activity)
         currentDisplayMetrics = getDisplayMetrics(activity)
     }
 
     @JvmStatic
     fun updateWindowSize(activity: Activity) {
-        if (notchSize == -1) computeNotchSize(activity)
+        computeNotchSize(activity)
         refreshDisplayMetrics(activity)
     }
 
@@ -52,18 +56,18 @@ object DisplayUtil {
         notchSize = 0
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return
         runCatching {
-            val cutout: Rect = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                activity.windowManager.currentWindowMetrics.windowInsets
-                    .displayCutout?.boundingRects?.get(0)
-            } else {
-                activity.window.decorView.rootWindowInsets.displayCutout
-                    ?.boundingRects?.get(0)
-            } ?: return
-            val orientation: Int = activity.resources.configuration.orientation
-            notchSize = when (orientation) {
-                Configuration.ORIENTATION_PORTRAIT -> cutout.height()
-                Configuration.ORIENTATION_LANDSCAPE -> cutout.width()
-                else -> cutout.width().coerceAtMost(cutout.height())
+            val cutout = activity.window.decorView.rootWindowInsets?.displayCutout
+                ?: if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    activity.windowManager.currentWindowMetrics.windowInsets.displayCutout
+                } else null
+            if (cutout != null) {
+                // 取当前方向四侧挖孔安全边距最大值，旋转换边后也会更新，不再只读 boundingRects[0]
+                notchSize = maxOf(
+                    cutout.safeInsetLeft,
+                    cutout.safeInsetRight,
+                    cutout.safeInsetTop,
+                    cutout.safeInsetBottom
+                )
             }
         }
     }

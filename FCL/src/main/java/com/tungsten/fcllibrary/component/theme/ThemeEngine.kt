@@ -143,28 +143,23 @@ object ThemeEngine {
         updateTheme { it.copy(color2Dark = color) }
     }
 
+    /** 仅同步内存中的 fullscreen 字段（由 NotchAdapter 模式同步调用，不触发窗口重设） */
+    fun setFullscreenOnly(fullscreen: Boolean) {
+        if (_theme.value?.fullscreen != fullscreen) {
+            updateTheme { it.copy(fullscreen = fullscreen) }
+        }
+    }
+
     fun applyFullscreen(window: Window?, fullscreen: Boolean) {
-        updateTheme { it.copy(fullscreen = fullscreen) }
+        val mode = window?.let { com.tungsten.fcl.util.NotchAdapter.getMode(it.context) }
+            ?: if (fullscreen) com.tungsten.fcl.util.NotchAdapter.MODE_FULL
+            else com.tungsten.fcl.util.NotchAdapter.MODE_SMART
+        val effectiveFullscreen = mode == com.tungsten.fcl.util.NotchAdapter.MODE_FULL
+        if (_theme.value?.fullscreen != effectiveFullscreen) {
+            updateTheme { it.copy(fullscreen = effectiveFullscreen) }
+        }
         if (window != null) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                val params = window.attributes
-                params.layoutInDisplayCutoutMode = if (fullscreen)
-                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-                else
-                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_NEVER
-                window.attributes = params
-            }
-            window.setFlags(
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
-            )
-            window.decorView.systemUiVisibility = (
-                    View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                            or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                            or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                            or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                            or View.SYSTEM_UI_FLAG_FULLSCREEN
-                            or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY)
+            com.tungsten.fcl.util.NotchAdapter.applyWindowForMode(window, mode)
         }
     }
 

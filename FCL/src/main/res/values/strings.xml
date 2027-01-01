@@ -2047,4 +2047,45 @@
     <string name="turbo_no_version">Select or install a Minecraft version first</string>
     <string name="turbo_detail_turbo">75% render scale · distance 6 · Fast · no clouds/AO/smooth lighting/particles · 60 FPS cap · G1GC + 2.5G heap · sustained performance</string>
     <string name="turbo_detail_balanced">85% render scale · distance 8 · keep lighting &amp; particles · 60 FPS cap · G1GC + 3G heap · sustained performance</string>
+
+    <!-- GunMu v1.8.16 异形屏与好友组队 -->
+    <string name="top_friends">Friends</string>
+    <string name="menu_friends_party">Friends &amp; Party</string>
+    <string name="settings_launcher_notch_mode">Display cutout mode</string>
+    <string name="settings_launcher_notch_mode_smart">Smart avoid (Recommended)</string>
+    <string name="settings_launcher_notch_mode_full">Full bleed</string>
+    <string name="settings_launcher_notch_mode_letterbox">Letterbox avoid</string>
+    <string name="settings_launcher_notch_mode_desc">Adapts to notch, punch-hole and rounded corners. Smart avoid: full-bleed picture with UI kept away from camera (auto switches side on rotation). Full bleed: draw into cutouts without insets. Letterbox: system bars avoid cutouts.</string>
+    <string name="friends_panel_title">Friends &amp; Party</string>
+    <string name="friends_conn_online">Connected · Online</string>
+    <string name="friends_conn_connecting">Connecting… (offline messages are queued)</string>
+    <string name="friends_edit_name">Nickname</string>
+    <string name="friends_share_code_hint">Share your code so friends can add you</string>
+    <string name="friends_copy_code">Copy code</string>
+    <string name="friends_tab_private">Chats</string>
+    <string name="friends_tab_party">Party</string>
+    <string name="friends_tab_requests">Requests</string>
+    <string name="friends_input_code_hint">Friend code, e.g. XXXX-XXXX</string>
+    <string name="friends_add">Add</string>
+    <string name="friends_no_party_desc">Create a party to chat together and share multiplayer room codes in one tap.</string>
+    <string name="friends_create_party">Create party</string>
+    <string name="friends_party_code_hint">Party code</string>
+    <string name="friends_join_party">Join</string>
+    <string name="friends_copy_code_short">Copy</string>
+    <string name="friends_leave_party">Leave</string>
+    <string name="friends_join_room_now">Join Room</string>
+    <string name="friends_share_room_short">Send Room</string>
+    <string name="friends_open_multi_window">Multiplayer Window (Host/Manage)</string>
+    <string name="friends_no_requests">No pending friend requests</string>
+    <string name="friends_add_back">Add friend</string>
+    <string name="friends_invite_party">Invite Party</string>
+    <string name="friends_remove">Remove</string>
+    <string name="friends_send_room">Room Code</string>
+    <string name="friends_input_message_hint">Type a message…</string>
+    <string name="friends_send">Send</string>
+    <string name="friends_select_chat_hint">Select a friend on the left to chat,
+or open Party to team up and play together</string>
+    <string name="friends_accept">Accept</string>
+    <string name="friends_reject">Decline</string>
+    <string name="friends_mp_entry_sub">Chat with friends, invite and team up</string>
 </resources>

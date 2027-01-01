@@ -65,6 +65,18 @@ public class MultiplayerUI extends FCLCommonUI implements View.OnClickListener, 
         btnFeedback.setOnClickListener(this);
         btnEasytier.setOnClickListener(this);
 
+        View friendsEntry = findViewById(R.id.friends_entry);
+        if (friendsEntry != null) {
+            friendsEntry.setOnClickListener(v -> {
+                if (getActivity() instanceof com.tungsten.fcl.activity.MainActivity) {
+                    ((com.tungsten.fcl.activity.MainActivity) getActivity()).openFriends("", "private");
+                } else if (getActivity() instanceof com.tungsten.fcllibrary.component.FCLActivity) {
+                    new com.tungsten.fcl.social.FriendsDialog(
+                            getContext(), (com.tungsten.fcllibrary.component.FCLActivity) getActivity(), "", "private").show();
+                }
+            });
+        }
+
         // Todo: feedback link not available now, delete this shit later
         btnFeedback.setVisibility(View.GONE);
 

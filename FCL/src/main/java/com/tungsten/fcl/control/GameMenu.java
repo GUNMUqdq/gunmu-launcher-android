@@ -1204,6 +1204,23 @@ public class GameMenu implements MenuCallback, FCLBridgeCallback {
                 showQuickMultiplayer();
                 break;
             }
+            case OPEN_FRIENDS: {
+                showFriendsDialogDirect();
+                break;
+            }
+        }
+    }
+
+    /** 游戏内打开好友/组队弹窗：实时聊天、拉组队、接邀请一键进房间 */
+    public void showFriendsDialogDirect() {
+        try {
+            if (getActivity() instanceof com.tungsten.fcllibrary.component.FCLActivity) {
+                com.tungsten.fcl.social.FriendsDialog dlg = new com.tungsten.fcl.social.FriendsDialog(
+                        getActivity(), (com.tungsten.fcllibrary.component.FCLActivity) getActivity(), "", "private");
+                dlg.show();
+            }
+        } catch (Exception e) {
+            Toast.makeText(getActivity(), "打开好友面板失败：" + e.getMessage(), Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -1454,9 +1471,10 @@ public class GameMenu implements MenuCallback, FCLBridgeCallback {
                 }
                 break;
             case FULLSCREEN:
-                // 与启动器设置页同一功能：更新主题持久化值并应用到当前窗口，
-                // 后续焦点恢复/onPostResume 会按主题值重放全屏标志
-                ThemeEngine.getInstance().applyAndSave(activity, activity.getWindow(), checked);
+                // 异形屏适配：勾选=全屏铺满穿透挖孔，取消=智能避让（内容内缩不挡摄像头）
+                com.tungsten.fcl.util.NotchAdapter.setMode(activity,
+                        checked ? com.tungsten.fcl.util.NotchAdapter.MODE_FULL : com.tungsten.fcl.util.NotchAdapter.MODE_SMART,
+                        activity.getWindow());
                 break;
             case SHOW_LAUNCH_PROGRESS:
                 // 无即时副作用，下次启动生效

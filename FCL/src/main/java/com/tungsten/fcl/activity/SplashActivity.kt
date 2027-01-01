@@ -81,6 +81,7 @@ class SplashActivity : FCLActivity() {
         binding = ActivitySplashBinding.inflate(layoutInflater)
         sharedPreferences = getSharedPreferences("launcher", MODE_PRIVATE)
         setContentView(binding.root)
+        com.tungsten.fcl.util.NotchAdapter.attachChildMarginSafeArea(binding.root)
         ImageUtil.loadInto(
             binding.background, ThemeEngine.getInstance().getTheme().getBackground(this)
         )

@@ -18,7 +18,7 @@ import com.tungsten.fcllibrary.component.view.FCLTextView
 
 /** 左菜单条目标签，交互回调按此分发 */
 enum class LeftMenuTag {
-    OPEN_MUSIC, QUICK_MULTIPLAYER,
+    OPEN_MUSIC, QUICK_MULTIPLAYER, OPEN_FRIENDS,
     EDIT_MODE, SHOW_BOUNDARY, CONTROLS_OPACITY, HIDE_ALL, AUTO_FIT, AUTO_FIT_DIST, SNAP_ADJACENT_ONLY,
     CURRENT_CONTROLLER,
     // 仅编辑模式显示
@@ -67,7 +67,8 @@ class LeftMenuAdapter(
                 R.string.menu_quick_actions,
                 listOf(
                     R.string.menu_music_player to LeftMenuTag.OPEN_MUSIC,
-                    R.string.menu_quick_multiplayer to LeftMenuTag.QUICK_MULTIPLAYER
+                    R.string.menu_quick_multiplayer to LeftMenuTag.QUICK_MULTIPLAYER,
+                    R.string.menu_friends_party to LeftMenuTag.OPEN_FRIENDS
                 )
             ),
             Row.SpinnerRow(

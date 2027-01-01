@@ -479,8 +479,9 @@ public class LauncherSettingPage extends FCLPage implements LauncherSettingAdapt
                 sharedPreferences.edit().putBoolean("gunmu_palette_prompt", checked).apply();
                 break;
             case SWITCH_IGNORE_NOTCH:
-                ThemeEngine.getInstance().applyAndSave(getContext(), getActivity().getWindow(), checked);
-                getActivity().getWindow().setFlags(WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN);
+                com.tungsten.fcl.util.NotchAdapter.setMode(getContext(),
+                        checked ? com.tungsten.fcl.util.NotchAdapter.MODE_FULL : com.tungsten.fcl.util.NotchAdapter.MODE_SMART,
+                        getActivity().getWindow());
                 break;
             case SWITCH_SWAP_MENUS:
                 sharedPreferences.edit().putBoolean("swapMenus", checked).apply();
@@ -530,6 +531,11 @@ public class LauncherSettingPage extends FCLPage implements LauncherSettingAdapt
                 // configChanges 含 uiMode 时 AppCompat 不重建 Activity 也不更新 Resources 配置，
                 // 亮暗切换需显式刷新主题控件与背景（ThemeEngine.isNightMode 读 themeMode 设置）
                 ThemeEngine.getInstance().refreshTheme();
+                break;
+            case SPINNER_NOTCH_MODE:
+                if (position != com.tungsten.fcl.util.NotchAdapter.getMode(getContext())) {
+                    com.tungsten.fcl.util.NotchAdapter.setMode(getContext(), position, getActivity().getWindow());
+                }
                 break;
             case SPINNER_VERSION_LIST_SOURCE:
                 config().setVersionListSource(toDownloadSourceName(position));
