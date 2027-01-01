@@ -172,6 +172,12 @@ public class FileDownloadTask extends FetchTask<Void> {
         setName(file.getName());
     }
 
+    @Override
+    protected void setDownloadedBytes(long downloadedBytes) {
+        DownloadStats.addBytes(Math.max(0L, downloadedBytes - getDownloadedBytes()));
+        super.setDownloadedBytes(downloadedBytes);
+    }
+
     public File getFile() {
         return file;
     }

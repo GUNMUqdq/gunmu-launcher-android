@@ -1946,7 +1946,7 @@
     <string name="flow_confirm_button">Start, Minecraft</string>
     <string name="flow_progress_with_total">%1$s / %2$s downloaded · %3$d%%</string>
     <string name="flow_progress_no_total">%1$s downloaded…</string>
-    <string name="flow_status_downloading">Downloading — the game starts automatically when finished</string>
+    <string name="flow_status_downloading">Preparing and downloading game files…</string>
     <string name="flow_status_starting">Download complete — starting Minecraft…</string>
     <string name="flow_stop">Stop download</string>
     <string name="flow_retry_after_cancel">Download stopped. Tap the button to start again.</string>
@@ -1965,4 +1965,6 @@
     <string name="flow_status_downloading_detail">Downloading: %1$s</string>
     <string name="flow_bytes_speed">Downloaded %1$s · %2$s</string>
     <string name="flow_back_launcher">Back to launcher</string>
+    <string name="flow_status_connecting">Connecting to %1$s (%2$ss elapsed)</string>
+    <string name="flow_bytes_total_speed">Downloaded %1$s / ~%2$s · %3$s</string>
 </resources>

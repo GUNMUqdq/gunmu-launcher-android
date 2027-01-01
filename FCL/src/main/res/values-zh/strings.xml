@@ -1793,7 +1793,7 @@
     <string name="flow_confirm_button">启动，我的世界</string>
     <string name="flow_progress_with_total">已下载 %1$s / 共 %2$s · %3$d%%</string>
     <string name="flow_progress_no_total">已下载 %1$s…</string>
-    <string name="flow_status_downloading">下载完成后将自动进入游戏</string>
+    <string name="flow_status_downloading">正在准备并下载游戏文件…</string>
     <string name="flow_status_starting">下载完成，正在启动 Minecraft…</string>
     <string name="flow_stop">停止下载</string>
     <string name="flow_retry_after_cancel">下载已停止，点「重新下载」继续，或点右上角返回启动器。</string>
@@ -1812,4 +1812,6 @@
     <string name="flow_status_downloading_detail">正在下载：%1$s</string>
     <string name="flow_bytes_speed">已下载 %1$s · %2$s</string>
     <string name="flow_back_launcher">返回启动器</string>
+    <string name="flow_status_connecting">正在连接 %1$s（已等待 %2$s 秒）</string>
+    <string name="flow_bytes_total_speed">已下载 %1$s / 共约 %2$s · %3$s</string>
 </resources>

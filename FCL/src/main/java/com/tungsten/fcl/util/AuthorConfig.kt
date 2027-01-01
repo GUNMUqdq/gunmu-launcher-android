@@ -12,13 +12,13 @@ object AuthorConfig {
     private const val PREFS = "gunmu_author"
     const val DEFAULT_CODE = "gunmu2027"
 
-    private const val DEFAULT_ANN_TITLE = "棍木启动器 v1.6.8 下载页卡死彻底修复"
+    private const val DEFAULT_ANN_TITLE = "棍木启动器 v1.6.9 底层直连进度与镜像加速"
     private const val DEFAULT_ANN_CONTENT =
-        "棍木启动器 v1.6.8：\n\n" +
-                "· 修复「下载已停止，点击按钮重新开始」却不显示按钮、卡死在页面的问题\n" +
-                "· 停止/取消后右上角变为「返回启动器」，点击直接回主页\n" +
-                "· 点「先不下载」后记住你的选择，之后打开 App 直接进启动器，不再强制拉回下载页\n" +
-                "· 修复进度卡在 58.5% 等固定数值不动：改回每秒目录差值统计字节与实时速度，百分比不再被均值拉死\n\n" +
+        "棍木启动器 v1.6.9：\n\n" +
+                "· 字节/速度直接埋在网络下载读写循环中统计，每 0.5 秒刷新一次，不受任务嵌套影响\n" +
+                "· 未出字节时明确显示「正在连接 域名（已等待 X 秒）」，不再干等显示 0 KB/s 猜原因\n" +
+                "· 默认下载源固定国内 BMCLAPI 镜像优先、官方源兜底，减少官方源高延迟与超时等待\n" +
+                "· 百分比按真实已下载字节占估算总量比例推进，只进不退\n\n" +
                 "由 棍木 (GunMu) 制作维护，基于 Fold Craft Launcher（GPL-3.0）。\n" +
                 "感谢使用，祝你玩得开心！"
 

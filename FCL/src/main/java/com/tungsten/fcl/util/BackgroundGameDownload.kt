@@ -8,6 +8,7 @@ import com.tungsten.fcl.R
 import com.tungsten.fcl.service.GameDownloadService
 import com.tungsten.fcl.setting.Profiles
 import com.tungsten.fclcore.fakefx.beans.value.ChangeListener
+import com.tungsten.fclcore.task.DownloadStats
 import com.tungsten.fclcore.task.FileDownloadTask
 import com.tungsten.fclcore.task.Schedulers
 import com.tungsten.fclcore.task.Task
@@ -39,7 +40,10 @@ object BackgroundGameDownload {
         val percent: Int = 0,
         val percentFloat: Float = 0f,
         val detail: String? = null,
-        val speedBytesPerSec: Long = 0
+        val speedBytesPerSec: Long = 0,
+        val activeCount: Long = 0,
+        val host: String = "",
+        val connectingMs: Long = 0
     )
 
     private const val DEFAULT_VERSION = "26.4.1"
@@ -61,6 +65,11 @@ object BackgroundGameDownload {
 
     @Volatile private var currentDetail: String? = null
     @Volatile private var lastPushTime = 0L
+    @Volatile private var estimatedTotalBytes = 0L
+    @Volatile private var nextEstimateTimeMs = 0L
+    private var lastSampleBytes = 0L
+    private var smoothedSpeed = 0.0
+    private var maxOverallFraction = 0.0
 
     // 目录差值采样基准
     private var baselineDirSize = 0L
@@ -165,6 +174,12 @@ object BackgroundGameDownload {
         synchronized(progressLock) {
             taskProgressMap.clear()
         }
+        DownloadStats.resetSession()
+        estimatedTotalBytes = 0L
+        nextEstimateTimeMs = 0L
+        lastSampleBytes = 0L
+        smoothedSpeed = 0.0
+        maxOverallFraction = 0.0
         currentDetail = null
         lastPushTime = 0L
         sampledBytes = 0L
@@ -190,38 +205,16 @@ object BackgroundGameDownload {
             val ex = task.executor(object : TaskListener() {
                 override fun onReady(t: Task<*>) {
                     synchronized(progressLock) {
-                        if (!taskProgressMap.containsKey(t)) {
-                            val initP = runCatching { t.progressProperty().get() }.getOrDefault(0.0)
-                            taskProgressMap[t] = if (initP in 0.0..1.0) initP else 0.0
-                        }
+                        if (!taskProgressMap.containsKey(t)) taskProgressMap[t] = 0.0
                     }
-                    val pl = ChangeListener<Number?> { _, _, nv ->
-                        val pv = nv?.toDouble() ?: -1.0
-                        if (pv in 0.0..1.0) {
-                            synchronized(progressLock) { taskProgressMap[t] = pv }
-                            pushTaskProgress(force = false)
-                        }
-                    }
-                    val ml = ChangeListener<String?> { _, _, _ ->
-                        recordDetail(t)
-                        pushTaskProgress(force = false)
-                    }
-                    progressListeners[t] = pl
-                    messageListeners[t] = ml
-                    t.progressProperty().addListener(pl)
-                    t.messageProperty().addListener(ml)
                 }
 
                 override fun onRunning(t: Task<*>) {
                     recordDetail(t)
-                    pushTaskProgress(force = true)
                 }
 
                 override fun onFinished(t: Task<*>) {
                     synchronized(progressLock) { taskProgressMap[t] = 1.0 }
-                    progressListeners.remove(t)?.let { t.progressProperty().removeListener(it) }
-                    messageListeners.remove(t)?.let { t.messageProperty().removeListener(it) }
-                    pushTaskProgress(force = true)
                 }
 
                 override fun onStop(success: Boolean, finished: TaskExecutor) {
@@ -283,23 +276,6 @@ object BackgroundGameDownload {
         }
     }
 
-    private fun pushTaskProgress(force: Boolean) {
-        val now = System.currentTimeMillis()
-        if (!force && now - lastPushTime < 500L) return
-        lastPushTime = now
-        if (snapshot.state != State.RUNNING) return
-
-        val fraction = currentFractionLocked()
-        val percent = (fraction * 100).toInt().coerceIn(0, 99)
-        val pf = (fraction * 100).toFloat().coerceIn(0f, 99.9f)
-        val detail = currentDetail
-        updateAndNotify {
-            if (it.state == State.RUNNING) {
-                it.copy(percent = percent, percentFloat = pf, detail = detail)
-            } else it
-        }
-    }
-
     private fun recordDetail(t: Task<*>) {
         try {
             if (t is FileDownloadTask) {
@@ -328,35 +304,72 @@ object BackgroundGameDownload {
         pool.scheduleWithFixedDelay({
             try {
                 if (snapshot.state != State.RUNNING) return@scheduleWithFixedDelay
-                val baseDir: File? = runCatching {
-                    Profiles.getSelectedProfile().repository.baseDirectory
-                }.getOrNull()
-                val dirSize = if (baseDir != null) runCatching { GameDownloadProgress.sizeOfDir(baseDir) }.getOrDefault(lastSampleDirSize) else lastSampleDirSize
-                val cacheSize = runCatching { GameDownloadProgress.sizeOfDir(appContext.cacheDir) }.getOrDefault(baselineCacheSize)
                 val now = System.currentTimeMillis()
-                val dt = now - lastSampleTimeMs
-                val deltaTotal = (dirSize - baselineDirSize).coerceAtLeast(0L) +
-                        (cacheSize - baselineCacheSize).coerceAtLeast(0L)
-                val stepBytes = (dirSize - lastSampleDirSize).coerceAtLeast(0L)
-                if (dt > 0L) {
-                    val instant = stepBytes * 1000L / dt
-                    sampledSpeed = if (stepBytes > 0L) (instant + sampledSpeed) / 2 else sampledSpeed / 2
-                }
-                lastSampleDirSize = dirSize
+                val bytes = DownloadStats.getTotalBytes()
+                val active = DownloadStats.getActiveCount()
+
+                // 速度：按两次采样字节差计算并平滑；长时间无新字节则衰减到 0
+                val dtMs = if (lastSampleTimeMs > 0L) (now - lastSampleTimeMs).coerceAtLeast(1L) else 500L
+                val delta = (bytes - lastSampleBytes).coerceAtLeast(0L)
+                val instantSpeed = delta * 1000.0 / dtMs
+                smoothedSpeed = if (delta > 0L) smoothedSpeed * 0.4 + instantSpeed * 0.6 else smoothedSpeed * 0.25
+                if (smoothedSpeed < 1024 && delta == 0L) smoothedSpeed = 0.0
+                lastSampleBytes = bytes
                 lastSampleTimeMs = now
-                sampledBytes = maxOf(sampledBytes, deltaTotal)
-                if (snapshot.state == State.RUNNING) {
-                    val bytesNow = sampledBytes
-                    val speedNow = sampledSpeed
-                    updateAndNotify {
-                        if (it.state == State.RUNNING) {
-                            it.copy(downloadedBytes = bytesNow, speedBytesPerSec = speedNow)
-                        } else it
+                sampledBytes = maxOf(sampledBytes, bytes)
+                sampledSpeed = smoothedSpeed.toLong().coerceAtLeast(0L)
+
+                // 总大小估算（每 8 秒在后台重试直到拿到较完整的估算，仅读已落盘的版本 JSON 与资产索引）
+                val versionId = snapshot.versionId
+                if (versionId != null && now >= nextEstimateTimeMs) {
+                    nextEstimateTimeMs = now + 8000L
+                    runCatching {
+                        val repo = Profiles.getSelectedProfile().repository
+                        val est = GameDownloadProgress.estimateVersionBytes(repo, versionId)
+                        if (est != null && est > estimatedTotalBytes) estimatedTotalBytes = est
                     }
+                }
+
+                val taskFraction = currentFractionLocked()
+                val est = estimatedTotalBytes
+                val rawFraction = if (est > 0L && bytes > 0L) {
+                    (bytes.toDouble() / est).coerceIn(0.0, 0.99)
+                } else {
+                    // 总大小未就绪前，用已完成任务占比小幅推进
+                    taskFraction * 0.3
+                }.coerceIn(0.0, 0.99)
+                if (rawFraction > maxOverallFraction) maxOverallFraction = rawFraction
+                val fraction = maxOverallFraction.coerceIn(0.0, 0.99)
+
+                val dsName = DownloadStats.getCurrentFileName()
+                val detail = if (active > 0L && dsName.isNotBlank()) dsName else currentDetail
+                val host = DownloadStats.getCurrentHost()
+                val lastByteMs = DownloadStats.getLastByteMs()
+                val connectStartMs = DownloadStats.getConnectStartMs()
+                val connectRef = maxOf(connectStartMs, if (lastByteMs > 0L) lastByteMs else 0L)
+                val connectingMs = if (connectRef > 0L && delta == 0L) (now - connectRef).coerceAtLeast(0L) else 0L
+
+                val percent = (fraction * 100).toInt().coerceIn(0, 99)
+                val pf = (fraction * 100).toFloat().coerceIn(0f, 99.9f)
+                val speedNow = sampledSpeed
+                updateAndNotify {
+                    if (it.state == State.RUNNING) {
+                        it.copy(
+                            downloadedBytes = sampledBytes,
+                            totalBytes = est,
+                            percent = percent,
+                            percentFloat = pf,
+                            detail = detail,
+                            speedBytesPerSec = speedNow,
+                            activeCount = active,
+                            host = host,
+                            connectingMs = connectingMs
+                        )
+                    } else it
                 }
             } catch (_: Exception) {
             }
-        }, 1, 1, TimeUnit.SECONDS)
+        }, 200, 500, TimeUnit.MILLISECONDS)
     }
 
     private fun stopSampling() {

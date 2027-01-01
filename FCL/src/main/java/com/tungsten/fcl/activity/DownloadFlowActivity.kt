@@ -106,17 +106,29 @@ class DownloadFlowActivity : FCLActivity() {
                 val pct = snapshot.percentFloat.coerceIn(0f, 100f)
                 percentView.text = String.format(java.util.Locale.US, "%.1f%%", pct)
                 bar.progress = (pct * 10f).toInt().coerceIn(0, 1000)
-                status.text = if (!snapshot.detail.isNullOrBlank()) {
-                    getString(R.string.flow_status_downloading_detail, snapshot.detail)
-                } else {
-                    getString(R.string.flow_status_downloading)
+                status.text = when {
+                    !snapshot.detail.isNullOrBlank() ->
+                        getString(R.string.flow_status_downloading_detail, snapshot.detail)
+                    snapshot.connectingMs > 500L && snapshot.host.isNotBlank() ->
+                        getString(
+                            R.string.flow_status_connecting,
+                            snapshot.host,
+                            (snapshot.connectingMs / 1000L).toString()
+                        )
+                    else -> getString(R.string.flow_status_downloading)
                 }
                 val d = GameDownloadProgress.formatBytes(snapshot.downloadedBytes)
-                bytesView.text = getString(
-                    R.string.flow_bytes_speed,
-                    d,
-                    BackgroundGameDownload.formatSpeed(snapshot.speedBytesPerSec)
-                )
+                val speed = BackgroundGameDownload.formatSpeed(snapshot.speedBytesPerSec)
+                bytesView.text = if (snapshot.totalBytes > 0L) {
+                    getString(
+                        R.string.flow_bytes_total_speed,
+                        d,
+                        GameDownloadProgress.formatBytes(snapshot.totalBytes),
+                        speed
+                    )
+                } else {
+                    getString(R.string.flow_bytes_speed, d, speed)
+                }
             }
 
             BackgroundGameDownload.State.SUCCESS -> {

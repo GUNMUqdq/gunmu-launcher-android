@@ -94,6 +94,8 @@ public abstract class FetchTask<T> extends Task<T> {
 
     @Override
     public void execute() throws Exception {
+        DownloadStats.beginTask(getName());
+        try {
         Exception exception = null;
         URL failedURL = null;
         boolean checkETag;
@@ -136,6 +138,7 @@ public abstract class FetchTask<T> extends Task<T> {
 
                     updateProgress(0);
 
+                    DownloadStats.beginConnect(url.getHost(), getName());
                     URLConnection conn = NetworkUtils.createConnection(url);
                     if (useETag) repository.injectConnection(conn);
 
@@ -203,6 +206,7 @@ public abstract class FetchTask<T> extends Task<T> {
                             if (len == -1) break;
 
                             context.write(buffer, 0, len);
+                            DownloadStats.addBytes(len);
 
                             downloaded += len;
                             downloadedBytes = downloaded;
@@ -253,6 +257,7 @@ public abstract class FetchTask<T> extends Task<T> {
 
                     break; // we will not try this URL again
                 } catch (IOException ex) {
+                    DownloadStats.connectFailed(ex.getMessage());
                     failedURL = url;
                     exception = ex;
                     Logging.LOG.log(Level.WARNING, "Failed to download " + url + ", repeat times: " + (++repeat) + ((redirects == null || redirects.isEmpty()) ? "" : ", redirects: " + redirects), ex);
@@ -271,6 +276,9 @@ public abstract class FetchTask<T> extends Task<T> {
             if (isCancelled())
                 throw new CancellationException();
             throw new DownloadException(failedURL, exception);
+        }
+        } finally {
+            DownloadStats.endTask();
         }
     }
 
