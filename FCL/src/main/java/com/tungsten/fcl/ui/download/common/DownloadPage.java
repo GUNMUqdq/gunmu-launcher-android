@@ -499,6 +499,16 @@ public class DownloadPage extends FCLPage implements View.OnClickListener {
         });
     }
 
+    /** 供 AI 助手等外部页面跳转：切到整合包下载模式并按关键词搜索 */
+    public void searchModpackByKeyword(String keyword) {
+        if (!isTypeReady(PAGE_ID_DOWNLOAD_MODPACK)) {
+            switchType(PAGE_ID_DOWNLOAD_MODPACK);
+        }
+        String kw = keyword == null ? "" : keyword.trim();
+        nameEditText.setText(kw);
+        search(gameVersion.get(), category.get(), 0, kw, sortType.get());
+    }
+
     public void search() {
         search(gameVersion.get(),
                 category.get(),

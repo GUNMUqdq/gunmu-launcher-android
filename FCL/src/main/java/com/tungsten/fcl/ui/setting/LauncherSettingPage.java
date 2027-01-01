@@ -27,6 +27,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.mio.ui.adapter.SpacingItemDecoration;
 import com.tungsten.fcl.R;
+import com.tungsten.fcl.activity.AiAssistantActivity;
 import com.tungsten.fcl.activity.AuthorActivity;
 import com.tungsten.fcl.activity.FeedbackActivity;
 import com.tungsten.fcl.activity.MainActivity;
@@ -141,6 +142,9 @@ public class LauncherSettingPage extends FCLPage implements LauncherSettingAdapt
                 break;
             case OPEN_WALLPAPER:
                 getContext().startActivity(new Intent(getContext(), WallpaperActivity.class));
+                break;
+            case OPEN_AI_ASSISTANT:
+                getContext().startActivity(new Intent(getContext(), AiAssistantActivity.class));
                 break;
             case CHECK_UPDATE:
             case SHOW_CHANGELOG:

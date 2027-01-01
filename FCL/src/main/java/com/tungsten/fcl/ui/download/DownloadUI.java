@@ -206,6 +206,12 @@ public class DownloadUI extends FCLCommonUI {
         tabLayout.setScrollPosition(position, 0f, true);
     }
 
+    /** 供外部（如 AI 助手）直接跳到整合包页并执行关键词搜索 */
+    public void showModpackSearch(String keyword) {
+        showDownloadPage(PAGE_ID_DOWNLOAD_MODPACK);
+        downloadPage.searchModpackByKeyword(keyword);
+    }
+
     public DownloadPage getDownloadPage() {
         return downloadPage;
     }

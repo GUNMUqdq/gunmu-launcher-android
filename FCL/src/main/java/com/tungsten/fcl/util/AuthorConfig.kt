@@ -12,12 +12,17 @@ object AuthorConfig {
     private const val PREFS = "gunmu_author"
     const val DEFAULT_CODE = "gunmu2027"
 
-    private const val DEFAULT_ANN_TITLE = "棍木启动器 1.8.6｜HIM 梗图壁纸合集"
+    private const val DEFAULT_ANN_TITLE = "棍木启动器 1.8.7｜AI 游戏助手上线"
     private const val DEFAULT_ANN_CONTENT =
-        "1.8.6 把这批 HIM 梗图都加进壁纸中心了：\n\n" +
-                "一、新增 5 张梗图壁纸（战术墨镜、HIM 登场、你在逗我、HIM 集结、白眼凝视），采用模糊背景铺满 + 原图完整居中，宽屏不裁字、不留黑边。\n\n" +
-                "二、壁纸中心改成三列网格列表，9 张壁纸随意翻着挑。位置：设置 → 启动器设置 → 壁纸中心。\n\n" +
-                "三、修复选静态壁纸被默认动态壁纸盖住看不见的问题：选静态壁纸会自动暂停动态壁纸；点「恢复默认壁纸」一键切回原动态壁纸。\n\n" +
+        "1.8.7 新增「AI 游戏助手」，填入 API 即可让 AI 帮你在 MC 里省事：\n\n" +
+                "一、三大核心模式：\n" +
+                "1. 找整合包：按玩法和 MC 版本推荐真实整合包，点按钮直接跳到启动器「整合包下载」搜索并安装。\n" +
+                "2. 写指令：按游戏版本写 /give、附魔、传送、召唤等指令，一键复制（游戏内调用还能一键「复制并返回游戏」）。超长指令自动提醒命令方块执行，支持逐条分批复制。\n" +
+                "3. 做建筑：给建材清单和分层彩色蓝图（可切上一页/下一页图层），自动生成 /fill、/setblock 建造指令（合并横向相同方块），支持分批复制与导出 .mcfunction 文件。\n\n" +
+                "二、入口位置：\n" +
+                "- 启动器内：设置 → 启动器设置 → AI 游戏助手\n" +
+                "- 游戏内：按悬浮球 → 右菜单 → 功能 → AI 游戏助手\n\n" +
+                "三、API 说明：兼容 OpenAI /chat/completions 格式（DeepSeek、Kimi、智谱、通义千问、硅基流动、OpenAI、OpenRouter 均可）。右上角「API 设置」里选服务商预设、填 API Key 后点「测试连接」确认可用。API Key 只保存在你自己手机本地。\n\n" +
                 "—— 棍木"
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)

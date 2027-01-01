@@ -45,6 +45,8 @@ import com.mio.util.AndroidUtilKt;
 import com.mio.util.ImageUtil;
 import com.tungsten.fcl.BuildConfig;
 import com.tungsten.fcl.R;
+import android.content.Intent;
+import com.tungsten.fcl.activity.AiAssistantActivity;
 import com.tungsten.fcl.activity.JVMActivity;
 import com.tungsten.fcl.activity.JVMCrashActivity;
 import com.tungsten.fcl.control.data.ButtonStyles;
@@ -1247,6 +1249,12 @@ public class GameMenu implements MenuCallback, FCLBridgeCallback {
                     multiplayerDialog = new MultiplayerDialog(getActivity(), getActivity(), width, height);
                 }
                 multiplayerDialog.show();
+                break;
+            }
+            case OPEN_AI_ASSISTANT: {
+                Intent intent = new Intent(getActivity(), AiAssistantActivity.class);
+                intent.putExtra(AiAssistantActivity.EXTRA_FROM_GAME, true);
+                getActivity().startActivity(intent);
                 break;
             }
             case OPEN_QUICK_INPUT:

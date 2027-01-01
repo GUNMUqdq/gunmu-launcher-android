@@ -37,6 +37,7 @@ enum class LauncherSettingTag {
     REQUEST_AUDIO,
     OPEN_MUSIC,
     OPEN_WALLPAPER,
+    OPEN_AI_ASSISTANT,
     OPEN_FEEDBACK,
     OPEN_IMPORT_MODPACK,
     OPEN_AUTHOR,
@@ -208,6 +209,11 @@ class LauncherSettingAdapter(
                 R.string.wallpaper_title,
                 listOf(Triple(0, R.string.settings_open, LauncherSettingTag.OPEN_WALLPAPER)),
                 R.string.wallpaper_settings_desc,
+            ),
+            Row.ButtonRow(
+                R.string.ai_assistant_title,
+                listOf(Triple(0, R.string.settings_open, LauncherSettingTag.OPEN_AI_ASSISTANT)),
+                R.string.ai_assistant_settings_desc,
             ),
             Row.ButtonRow(
                 R.string.feedback_title,
