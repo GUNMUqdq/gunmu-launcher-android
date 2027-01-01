@@ -633,6 +633,10 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
                 // 从其他页面返回时 Surface 可能被系统回收、MediaPlayer 已释放，重新初始化动态壁纸
                 setupLiveBackground()
             }
+        } else if (binding.videoView.visibility != View.GONE) {
+            mediaPlayer = null
+            binding.videoView.visibility = View.GONE
+            runCatching { binding.videoView.stopPlayback() }
         }
     }
 
@@ -1427,7 +1431,9 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
     }
 
     fun shouldPlayVideo(): Boolean {
-        return File(FCLPath.LIVE_BACKGROUND_PATH).exists()
+        val staticMode = getSharedPreferences("launcher", MODE_PRIVATE)
+            .getBoolean("live_wallpaper_disabled", false)
+        return !staticMode && File(FCLPath.LIVE_BACKGROUND_PATH).exists()
     }
 
     /** 首次启动/恢复默认时，把内置视频复制成默认动态壁纸 */

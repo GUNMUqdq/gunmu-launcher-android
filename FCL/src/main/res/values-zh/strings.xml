@@ -1608,11 +1608,16 @@
     <string name="wallpaper_entry">壁纸</string>
     <string name="wallpaper_title">壁纸中心</string>
     <string name="wallpaper_back">返回</string>
-    <string name="wallpaper_hint">点击预览图立即应用（只对当前亮/暗模式生效）；自定义图片可在「设置 → 启动器设置 → 背景图片」中选择。</string>
+    <string name="wallpaper_hint">点击预览图立即应用（同时应用到亮色和暗色模式，并自动暂停动态壁纸）；点下方「恢复默认壁纸」可切回默认动态壁纸。</string>
     <string name="wallpaper_name_ember">余烬</string>
     <string name="wallpaper_name_dusk">暮色</string>
     <string name="wallpaper_name_aurora">极光</string>
     <string name="wallpaper_name_dawn">暖阳</string>
+    <string name="wallpaper_name_him1">战术墨镜</string>
+    <string name="wallpaper_name_him2">HIM 登场</string>
+    <string name="wallpaper_name_him3">你在逗我</string>
+    <string name="wallpaper_name_him4">HIM 集结</string>
+    <string name="wallpaper_name_him5">白眼凝视</string>
     <string name="wallpaper_reset">恢复默认壁纸</string>
     <string name="wallpaper_applied">壁纸已应用</string>
     <string name="wallpaper_apply_failed">应用壁纸失败</string>

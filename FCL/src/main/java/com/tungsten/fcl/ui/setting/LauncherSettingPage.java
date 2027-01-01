@@ -228,6 +228,8 @@ public class LauncherSettingPage extends FCLPage implements LauncherSettingAdapt
                 break;
             case BACKGROUND_LIVE_RESET:
                 try {
+                    getContext().getSharedPreferences("launcher", MODE_PRIVATE).edit()
+                            .putBoolean("live_wallpaper_disabled", false).apply();
                     FileUtils.forceDelete(new File(FCLPath.LIVE_BACKGROUND_PATH));
                     MainActivity.getInstance().setupLiveBackground();
                 } catch (IOException ignore) {
@@ -332,6 +334,9 @@ public class LauncherSettingPage extends FCLPage implements LauncherSettingAdapt
         MainActivity.getInstance().fileLauncher.launchSingleSelection(null, suffix, files -> {
             if (files == null) return;
             String path = files.get(0).toFile(getActivity(), new File(FCLPath.CACHE_DIR)).getAbsolutePath();
+            getContext().getSharedPreferences("launcher", MODE_PRIVATE).edit()
+                    .putBoolean("live_wallpaper_disabled", true).apply();
+            MainActivity.getInstance().setupLiveBackground();
             ThemeEngine.getInstance().applyAndSave(getContext(), ((MainActivity) getActivity()).binding.background, isDk ? null : path, isDk ? path : null);
         });
     }
@@ -342,6 +347,8 @@ public class LauncherSettingPage extends FCLPage implements LauncherSettingAdapt
         MainActivity.getInstance().fileLauncher.launchSingleSelection(null, suffix, files -> {
             if (files == null) return;
             files.get(0).copyTo(getActivity(), new File(FCLPath.LIVE_BACKGROUND_PATH));
+            getContext().getSharedPreferences("launcher", MODE_PRIVATE).edit()
+                    .putBoolean("live_wallpaper_disabled", false).apply();
             MainActivity.getInstance().setupLiveBackground();
         });
     }

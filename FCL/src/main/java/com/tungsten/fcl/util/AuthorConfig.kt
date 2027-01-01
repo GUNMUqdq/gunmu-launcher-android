@@ -12,13 +12,12 @@ object AuthorConfig {
     private const val PREFS = "gunmu_author"
     const val DEFAULT_CODE = "gunmu2027"
 
-    private const val DEFAULT_ANN_TITLE = "棍木启动器 1.8.5｜HIM 图标修正 + 掉帧修复"
+    private const val DEFAULT_ANN_TITLE = "棍木启动器 1.8.6｜HIM 梗图壁纸合集"
     private const val DEFAULT_ANN_CONTENT =
-        "1.8.5 修正了图标理解偏差：\n\n" +
-                "一、游戏内那个圆圈附魔台其实是「悬浮菜单球」的图标！现已把它和 App 桌面图标都换成指定 HIM 梗图（自动清理旧自定义图标覆盖，原文件备份保留）。\n\n" +
-                "二、撤掉 1.8.4 误加的附魔台方块材质包，恢复原版方块外观。\n\n" +
-                "三、保留 1.8.4 全部改进：帧率上限解锁与右菜单调节、GC 停顿收紧与旧性能预设自动修复、加载动态壁纸、检查版本是否最新、中文按键。\n\n" +
-                "提示：若桌面图标仍显示旧样式，是系统桌面缓存，重启桌面或手机即可刷新。\n\n" +
+        "1.8.6 把这批 HIM 梗图都加进壁纸中心了：\n\n" +
+                "一、新增 5 张梗图壁纸（战术墨镜、HIM 登场、你在逗我、HIM 集结、白眼凝视），采用模糊背景铺满 + 原图完整居中，宽屏不裁字、不留黑边。\n\n" +
+                "二、壁纸中心改成三列网格列表，9 张壁纸随意翻着挑。位置：设置 → 启动器设置 → 壁纸中心。\n\n" +
+                "三、修复选静态壁纸被默认动态壁纸盖住看不见的问题：选静态壁纸会自动暂停动态壁纸；点「恢复默认壁纸」一键切回原动态壁纸。\n\n" +
                 "—— 棍木"
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)

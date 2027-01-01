@@ -1761,11 +1761,16 @@
     <string name="wallpaper_entry">Wallpaper</string>
     <string name="wallpaper_title">Wallpaper Center</string>
     <string name="wallpaper_back">Back</string>
-    <string name="wallpaper_hint">Tap a preview to apply it to the current light/dark mode. For custom images, use Settings → Launcher Settings → Background.</string>
+    <string name="wallpaper_hint">Tap a preview to apply it to both light and dark modes (pauses the live wallpaper). Tap "Reset to default wallpaper" to restore the default video wallpaper.</string>
     <string name="wallpaper_name_ember">Ember</string>
     <string name="wallpaper_name_dusk">Dusk</string>
     <string name="wallpaper_name_aurora">Aurora</string>
     <string name="wallpaper_name_dawn">Dawn</string>
+    <string name="wallpaper_name_him1">Tactical Shades</string>
+    <string name="wallpaper_name_him2">HIM Arrives</string>
+    <string name="wallpaper_name_him3">You Kidding Me</string>
+    <string name="wallpaper_name_him4">HIM Squad</string>
+    <string name="wallpaper_name_him5">White-Eyed Stare</string>
     <string name="wallpaper_reset">Reset to default wallpaper</string>
     <string name="wallpaper_applied">Wallpaper applied</string>
     <string name="wallpaper_apply_failed">Failed to apply wallpaper</string>
