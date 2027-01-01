@@ -311,7 +311,14 @@ class SplashActivity : FCLActivity() {
             onDone()
             return
         }
-        // 没有游戏版本：进入「启动，我的世界」确认页（下载进度加载完成后自动进游戏）
+        // 若用户上次选择了「先不下载」，本次直接进入启动器，不再强制拉回下载页
+        val userSkipped = getSharedPreferences("launcher", MODE_PRIVATE)
+            .getBoolean(com.tungsten.fcl.util.BackgroundGameDownload.PREF_SKIP_AUTO_DOWNLOAD, false)
+        if (userSkipped) {
+            onDone()
+            return
+        }
+        // 没有游戏版本且未跳过：进入视频下载加载页
         startActivity(
             Intent(this, com.tungsten.fcl.activity.DownloadFlowActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)

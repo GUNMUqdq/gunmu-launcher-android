@@ -46,12 +46,18 @@ class DownloadFlowActivity : FCLActivity() {
             applyMute()
         }
         findViewById<TextView>(R.id.flow_skip).setOnClickListener {
-            // 「先不下载」：停止后台下载任务并关闭下载前台服务，再返回启动器
-            BackgroundGameDownload.cancel(this)
+            // 记住用户「先不下载」的选择：后续启动页不再强制拉回下载页
+            prefs.edit().putBoolean(BackgroundGameDownload.PREF_SKIP_AUTO_DOWNLOAD, true).apply()
+            if (BackgroundGameDownload.current().state == BackgroundGameDownload.State.RUNNING) {
+                BackgroundGameDownload.cancel(this)
+            }
             openMain(autoLaunch = false)
         }
         findViewById<TextView>(R.id.flow_retry).setOnClickListener {
             findViewById<TextView>(R.id.flow_retry).visibility = View.GONE
+            prefs.edit().putBoolean(BackgroundGameDownload.PREF_SKIP_AUTO_DOWNLOAD, false).apply()
+            findViewById<ProgressBar>(R.id.flow_bar).progress = 0
+            findViewById<TextView>(R.id.flow_percent).text = "0.0%"
             if (!BackgroundGameDownload.retry(this@DownloadFlowActivity)) {
                 render(BackgroundGameDownload.current())
             }
@@ -91,9 +97,11 @@ class DownloadFlowActivity : FCLActivity() {
         val percentView = findViewById<TextView>(R.id.flow_percent)
         val bar = findViewById<ProgressBar>(R.id.flow_bar)
         val retry = findViewById<TextView>(R.id.flow_retry)
+        val skip = findViewById<TextView>(R.id.flow_skip)
 
         when (snapshot.state) {
             BackgroundGameDownload.State.RUNNING -> {
+                skip.text = getString(R.string.flow_skip_short)
                 retry.visibility = View.GONE
                 val pct = snapshot.percentFloat.coerceIn(0f, 100f)
                 percentView.text = String.format(java.util.Locale.US, "%.1f%%", pct)
@@ -112,6 +120,7 @@ class DownloadFlowActivity : FCLActivity() {
             }
 
             BackgroundGameDownload.State.SUCCESS -> {
+                skip.text = getString(R.string.flow_back_launcher)
                 retry.visibility = View.GONE
                 percentView.text = "100.0%"
                 bar.progress = 1000
@@ -129,6 +138,12 @@ class DownloadFlowActivity : FCLActivity() {
             }
 
             BackgroundGameDownload.State.FAILED -> {
+                skip.text = getString(R.string.flow_back_launcher)
+                launched = false
+                percentView.text = "0.0%"
+                bar.progress = 0
+                retry.text = getString(R.string.flow_retry_button)
+                retry.visibility = View.VISIBLE
                 status.text = if (snapshot.cancelled) {
                     getString(R.string.flow_retry_after_cancel)
                 } else {
@@ -141,11 +156,14 @@ class DownloadFlowActivity : FCLActivity() {
                     R.string.flow_bytes_partial,
                     GameDownloadProgress.formatBytes(snapshot.downloadedBytes)
                 )
-                if (!snapshot.cancelled) retry.visibility = View.VISIBLE
             }
 
             BackgroundGameDownload.State.IDLE -> {
+                skip.text = getString(R.string.flow_back_launcher)
+                percentView.text = "0.0%"
+                bar.progress = 0
                 status.text = getString(R.string.flow_status_downloading)
+                retry.visibility = View.VISIBLE
             }
         }
     }

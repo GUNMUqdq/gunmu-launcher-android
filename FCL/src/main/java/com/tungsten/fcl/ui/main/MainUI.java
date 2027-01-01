@@ -158,7 +158,7 @@ public class MainUI extends FCLCommonUI implements View.OnClickListener {
             titles.add(new Announcement.Content("zh", com.tungsten.fcl.util.AuthorConfig.announcementTitle(getContext())));
             java.util.ArrayList<Announcement.Content> contents = new java.util.ArrayList<>();
             contents.add(new Announcement.Content("zh", com.tungsten.fcl.util.AuthorConfig.announcementContent(getContext())));
-            Announcement local = new Announcement(167, false, false, -1, -1,
+            Announcement local = new Announcement(168, false, false, -1, -1,
                     new java.util.ArrayList<>(), titles,
                     com.tungsten.fcl.util.AuthorConfig.announcementDate(getContext()), contents);
             this.announcement = local;

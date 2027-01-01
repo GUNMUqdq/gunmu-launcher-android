@@ -12,13 +12,13 @@ object AuthorConfig {
     private const val PREFS = "gunmu_author"
     const val DEFAULT_CODE = "gunmu2027"
 
-    private const val DEFAULT_ANN_TITLE = "棍木启动器 v1.6.7 先不下载停止后台任务"
+    private const val DEFAULT_ANN_TITLE = "棍木启动器 v1.6.8 下载页卡死彻底修复"
     private const val DEFAULT_ANN_CONTENT =
-        "棍木启动器 v1.6.7：\n\n" +
-                "· 「先不下载」现在会真正停掉后台下载任务并关闭下载服务，不再后台偷跑\n" +
-                "· 取消后重新进入下载页不再自动重新开始下载，可手动选择重试或离开\n" +
-                "· 修复左下字节卡在 0.0 MB、速度显示 0 KB/s：接入全局网络传输统计，字节与速度实时准确显示\n" +
-                "· 原版「下载 → 游戏」点安装直接进入视频加载页看进度\n\n" +
+        "棍木启动器 v1.6.8：\n\n" +
+                "· 修复「下载已停止，点击按钮重新开始」却不显示按钮、卡死在页面的问题\n" +
+                "· 停止/取消后右上角变为「返回启动器」，点击直接回主页\n" +
+                "· 点「先不下载」后记住你的选择，之后打开 App 直接进启动器，不再强制拉回下载页\n" +
+                "· 修复进度卡在 58.5% 等固定数值不动：改回每秒目录差值统计字节与实时速度，百分比不再被均值拉死\n\n" +
                 "由 棍木 (GunMu) 制作维护，基于 Fold Craft Launcher（GPL-3.0）。\n" +
                 "感谢使用，祝你玩得开心！"
 

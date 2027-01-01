@@ -1796,7 +1796,7 @@
     <string name="flow_status_downloading">下载完成后将自动进入游戏</string>
     <string name="flow_status_starting">下载完成，正在启动 Minecraft…</string>
     <string name="flow_stop">停止下载</string>
-    <string name="flow_retry_after_cancel">下载已停止，点击按钮重新开始。</string>
+    <string name="flow_retry_after_cancel">下载已停止，点「重新下载」继续，或点右上角返回启动器。</string>
     <string name="flow_retry_after_fail">下载失败：%1$s。点击按钮重试。</string>
     <string name="flow_skip_short">先不下载</string>
     <string name="flow_retry_button">重新下载</string>
@@ -1811,4 +1811,5 @@
     <string name="game_list_reset_filter">重置筛选</string>
     <string name="flow_status_downloading_detail">正在下载：%1$s</string>
     <string name="flow_bytes_speed">已下载 %1$s · %2$s</string>
+    <string name="flow_back_launcher">返回启动器</string>
 </resources>

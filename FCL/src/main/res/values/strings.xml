@@ -1964,4 +1964,5 @@
     <string name="game_list_reset_filter">Reset filters</string>
     <string name="flow_status_downloading_detail">Downloading: %1$s</string>
     <string name="flow_bytes_speed">Downloaded %1$s · %2$s</string>
+    <string name="flow_back_launcher">Back to launcher</string>
 </resources>
