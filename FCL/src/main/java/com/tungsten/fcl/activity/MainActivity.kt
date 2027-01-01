@@ -1025,7 +1025,7 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
         if (versionId == null || !selectedProfile.repository.hasVersion(versionId)) {
             // 无可用游戏版本：直接进入原版下载页「游戏」列表挑选版本
             binding.download.isSelected = true
-            title.setTextWithAnim(getString(R.string.download))
+            binding.title.setTextWithAnim(getString(R.string.download))
             uiManager.switchUI(uiManager.downloadUI)
             return
         }
