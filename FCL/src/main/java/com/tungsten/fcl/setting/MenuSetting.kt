@@ -115,6 +115,14 @@ class MenuSetting {
             changed()
         }
 
+    /** 帧率上限（写入 options.txt maxFps；260 对应原版「无限制」） */
+    var fpsLimit: Int = 260
+        set(value) {
+            if (field == value) return
+            field = value
+            changed()
+        }
+
     var menuPositionX: Double = 0.5
         set(value) {
             if (field == value) return
@@ -322,6 +330,12 @@ class MenuSetting {
         }
 
     companion object {
+        @JvmField
+        val FPS_LIMIT_VALUES = intArrayOf(30, 45, 60, 90, 120, 144, 165, 240, 260)
+
+        @JvmField
+        val FPS_LIMIT_LABELS = listOf("30 FPS", "45 FPS", "60 FPS", "90 FPS", "120 FPS", "144 FPS", "165 FPS", "240 FPS", "无限制")
+
         /** 快捷键修饰键编码：与修饰键选择器（无/Shift/Ctrl/Alt）的下标一致 */
         const val HOTKEY_MOD_NONE = 0
         const val HOTKEY_MOD_SHIFT = 1
@@ -404,6 +418,7 @@ class MenuSetting {
                 addProperty("autoShowLog", src.isAutoShowLog)
                 addProperty("performanceMode", src.isPerformanceMode)
                 addProperty("requestMaxRefreshRate", src.isRequestMaxRefreshRate)
+                addProperty("fpsLimit", src.fpsLimit)
                 addProperty("menuPositionX", src.menuPositionX)
                 addProperty("menuPositionY", src.menuPositionY)
                 addProperty("disableGesture", src.isDisableGesture)
@@ -462,6 +477,7 @@ class MenuSetting {
                 ms.isAutoShowLog = json["autoShowLog"]?.asBoolean ?: false
                 ms.isPerformanceMode = json["performanceMode"]?.asBoolean ?: false
                 ms.isRequestMaxRefreshRate = json["requestMaxRefreshRate"]?.asBoolean ?: true
+                ms.fpsLimit = json["fpsLimit"]?.asInt ?: 260
                 ms.menuPositionX = json["menuPositionX"]?.asDouble ?: 0.5
                 ms.menuPositionY = json["menuPositionY"]?.asDouble ?: 0.5
                 ms.isDisableGesture = json["disableGesture"]?.asBoolean ?: false

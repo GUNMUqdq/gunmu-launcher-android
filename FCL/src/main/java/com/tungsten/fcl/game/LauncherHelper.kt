@@ -44,6 +44,7 @@ import com.tungsten.fcl.setting.Profile
 import com.tungsten.fcl.setting.VersionSetting
 import com.tungsten.fcl.ui.TaskDialog
 import com.tungsten.fcl.ui.UIManager
+import com.tungsten.fcl.util.GunMuGameTweaks
 import com.tungsten.fcl.util.JnaNatives
 import com.tungsten.fcl.util.TaskCancellationAction
 import com.tungsten.fclauncher.bridge.FCLBridge
@@ -319,6 +320,8 @@ class LauncherHelper(
         }
         // 强制分辨率已迁移到游戏内菜单（MenuSetting），启动前同步进静态配置
         FCLBridge.initForceResolution(menuSetting)
+        // 必须在 getLaunchOptions 读取 javaArgs 之前升级旧 Turbo 参数
+        GunMuGameTweaks.prepareBeforeLaunch(context, setting)
         val launchOptions =
             repository.getLaunchOptions(
                 selectedVersion,
@@ -375,10 +378,14 @@ class LauncherHelper(
         }
         checkMod(fclBridge, gameVersion, scannedMods)
 
-        val gameOption = GameOption(repository.getRunDirectory(selectedVersion).absolutePath)
+        val runDir = repository.getRunDirectory(selectedVersion)
+        val gameOption = GameOption(runDir.absolutePath)
         gameOption.set("preferredGraphicsBackend", setting.graphicsBackend)
         gameOption.set("startedCleanly", "true")
+        gameOption.set("maxFps", GunMuGameTweaks.readFpsLimit().toString())
         gameOption.save()
+        // setResourcePackEnabled 内部会重新读盘并保存，须放在上面的 save() 之后
+        GunMuGameTweaks.installHimResourcePack(context, runDir)
     }
 
     /** 切回主线程拉起 JVMActivity，并把桥接配置与控制器设置交给游戏进程 */

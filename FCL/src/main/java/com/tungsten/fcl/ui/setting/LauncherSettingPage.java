@@ -37,6 +37,7 @@ import com.tungsten.fcl.util.AuthorConfig;
 import com.tungsten.fcl.util.GameTranslator;
 import com.tungsten.fcl.util.GunMuStyle;
 import com.tungsten.fcl.util.GunMuTurbo;
+import com.tungsten.fcl.util.GunMuVersionCheck;
 import com.tungsten.fcl.util.OneClickConfig;
 import com.tungsten.fcl.util.PaletteDialog;
 import com.tungsten.fcl.databinding.PageSettingListBinding;
@@ -116,6 +117,9 @@ public class LauncherSettingPage extends FCLPage implements LauncherSettingAdapt
                 break;
             case OPEN_TURBO:
                 GunMuTurbo.show(getContext());
+                break;
+            case OPEN_VERSION_CHECK:
+                GunMuVersionCheck.check(getContext());
                 break;
             case OPEN_PALETTE:
                 PaletteDialog.show(getContext());

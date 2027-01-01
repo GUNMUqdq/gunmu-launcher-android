@@ -58,7 +58,7 @@ enum class RightMenuTag {
     GYRO, GYRO_INVERT_X, GYRO_INVERT_Y, GYRO_SENSITIVITY_X, GYRO_SENSITIVITY_Y,
 
     // 调试
-    SHOW_MEMORY, PERFORMANCE_MODE, REQUEST_MAX_REFRESH_RATE, FORCE_RESOLUTION, FORCE_RESOLUTION_SIZE,
+    SHOW_MEMORY, PERFORMANCE_MODE, REQUEST_MAX_REFRESH_RATE, FPS_LIMIT, FORCE_RESOLUTION, FORCE_RESOLUTION_SIZE,
     SHOW_LAUNCH_PROGRESS, SHOW_LOG, AUTO_SHOW_LOG, FORCE_EXIT,
 
     // SDL
@@ -407,6 +407,12 @@ class RightMenuAdapter(
                 { menuSetting.isRequestMaxRefreshRate },
                 RightMenuTag.REQUEST_MAX_REFRESH_RATE
             ),
+            Row.SpinnerRow(
+                R.string.menu_settings_fps_limit,
+                MenuSetting.FPS_LIMIT_LABELS,
+                fpsLimitIndex(),
+                RightMenuTag.FPS_LIMIT
+            ),
             Row.SwitchRow(
                 R.string.settings_advanced_force_resolution,
                 { menuSetting.isForceResolution },
@@ -433,6 +439,11 @@ class RightMenuAdapter(
             )
         )
     }
+    }
+
+    private fun fpsLimitIndex(): Int {
+        val idx = MenuSetting.FPS_LIMIT_VALUES.indexOf(menuSetting.fpsLimit)
+        return if (idx >= 0) idx else MenuSetting.FPS_LIMIT_VALUES.lastIndex
     }
 
     /** 编辑模式控件组面板：各组行（点击切组、开关显隐、编辑属性、删除），组行长按拖动排序 */

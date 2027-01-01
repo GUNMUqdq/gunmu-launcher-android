@@ -43,6 +43,7 @@ enum class LauncherSettingTag {
     OPEN_PALETTE,
     OPEN_STYLE,
     OPEN_TURBO,
+    OPEN_VERSION_CHECK,
     SWITCH_PALETTE_PROMPT,
     OPEN_ONECLICK,
     OPEN_TRANSLATE,
@@ -172,6 +173,11 @@ class LauncherSettingAdapter(
                 R.string.turbo_title,
                 listOf(Triple(0, R.string.settings_open, LauncherSettingTag.OPEN_TURBO)),
                 R.string.turbo_desc,
+            ),
+            Row.ButtonRow(
+                R.string.version_check_title,
+                listOf(Triple(0, R.string.settings_open, LauncherSettingTag.OPEN_VERSION_CHECK)),
+                R.string.version_check_desc,
             ),
             Row.ButtonRow(
                 R.string.settings_palette_open,

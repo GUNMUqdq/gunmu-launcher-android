@@ -3,7 +3,11 @@ package com.tungsten.fcl.setting;
 import static com.tungsten.fcl.util.FXUtils.onInvalidating;
 import static com.tungsten.fclcore.fakefx.collections.FXCollections.observableArrayList;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
+import com.google.gson.JsonParser;
 import com.tungsten.fcl.control.data.ControlViewGroup;
 import com.tungsten.fcl.util.Constants;
 import com.tungsten.fclauncher.utils.FCLPath;
@@ -19,7 +23,9 @@ import com.tungsten.fclcore.util.io.IOUtils;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.logging.Level;
 import java.util.stream.Collectors;
@@ -122,13 +128,73 @@ public class Controllers {
             if (initialized)
                 return;
 
+            applyChineseButtonLabels();
             addControllersFromDisk();
             checkControllers();
-
             initialized = true;
         }
         CALLBACKS.forEach(callback -> Schedulers.androidUIThread().execute(callback));
         CALLBACKS.clear();
+    }
+
+    /** 默认布局中符号按键的中文标签映射（只按内置按键 UUID 匹配，directionList 轮盘永不改动） */
+    private static final Map<String, String> CN_BUTTON_LABELS = new HashMap<>();
+    static {
+        CN_BUTTON_LABELS.put("f93bfc52-e745-4277-a4db-5c85829fb35e", "左键");
+        CN_BUTTON_LABELS.put("37f97e88-efe1-4052-a2d6-55f82d0f8be6", "跳跃");
+        CN_BUTTON_LABELS.put("4881cb4c-6eb4-4183-8cd3-ba56ac969543", "右键");
+        CN_BUTTON_LABELS.put("5aafb6b5-e4e8-42bd-baf6-3385a06a5825", "背包");
+        CN_BUTTON_LABELS.put("bbd7a36c-fcc5-46d8-a927-180ed08a035f", "潜行");
+        CN_BUTTON_LABELS.put("049b35dd-999c-4de1-af52-53304659addf", "丢弃");
+        CN_BUTTON_LABELS.put("3bc32d1b-30ca-44d1-b1ab-f27561ca7edf", "菜单");
+        CN_BUTTON_LABELS.put("cb02a199-990a-4a3b-9cad-aadcfa5ae046", "调试");
+        CN_BUTTON_LABELS.put("68d941b2-ff89-4914-bfea-cb95942ccab5", "聊天");
+        CN_BUTTON_LABELS.put("ed3c2149-7c48-46ae-86c9-5f931251c308", "输入");
+        CN_BUTTON_LABELS.put("43606f98-b410-44de-b7d0-b36a17e54089", "确定");
+        CN_BUTTON_LABELS.put("9a4a8307-35fb-46bd-ab55-1e28538f0cd1", "退格");
+    }
+
+    /**
+     * 把磁盘上已存在的旧版符号布局迁移为中文按键名（在扫描加载前执行，保证按需解析也读到新值）。
+     * 仅替换内置默认 12 个按键 UUID 的 text，不触碰 directionList 轮盘，也不影响用户自建的按键。
+     */
+    private static void applyChineseButtonLabels() {
+        List<File> jsons = FileUtils.listFilesByExtension(new File(FCLPath.CONTROLLER_DIR), "json");
+        for (File json : jsons) {
+            if (!json.isFile()) continue;
+            try {
+                String text = FileUtils.readText(json);
+                JsonElement root = JsonParser.parseString(text);
+                if (!root.isJsonObject()) continue;
+                JsonArray groups = root.getAsJsonObject().getAsJsonArray("viewGroups");
+                if (groups == null) continue;
+                boolean changed = false;
+                for (int i = 0; i < groups.size(); i++) {
+                    JsonObject group = groups.get(i).getAsJsonObject();
+                    JsonObject viewData = group.getAsJsonObject("viewData");
+                    if (viewData == null) continue;
+                    JsonArray buttons = viewData.getAsJsonArray("buttonList");
+                    if (buttons == null) continue;
+                    for (int j = 0; j < buttons.size(); j++) {
+                        JsonObject btn = buttons.get(j).getAsJsonObject();
+                        JsonElement idEl = btn.get("id");
+                        if (idEl == null || !idEl.isJsonPrimitive()) continue;
+                        String label = CN_BUTTON_LABELS.get(idEl.getAsString());
+                        if (label == null) continue;
+                        JsonElement textEl = btn.get("text");
+                        if (textEl == null || !textEl.isJsonPrimitive() || !label.equals(textEl.getAsString())) {
+                            btn.addProperty("text", label);
+                            changed = true;
+                        }
+                    }
+                }
+                if (changed) {
+                    FileUtils.writeText(json, root.toString());
+                }
+            } catch (Exception e) {
+                Logging.LOG.log(Level.WARNING, "Failed to localize controller buttons in " + json, e);
+            }
+        }
     }
 
     /**

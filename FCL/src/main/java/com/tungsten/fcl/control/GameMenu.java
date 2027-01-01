@@ -6,8 +6,10 @@ import android.annotation.SuppressLint;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Color;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
+import android.net.Uri;
 import android.util.Log;
 import android.view.InputDevice;
 import android.view.KeyEvent;
@@ -18,6 +20,7 @@ import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.RelativeLayout;
 import android.widget.Toast;
+import android.widget.VideoView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -134,6 +137,7 @@ public class GameMenu implements MenuCallback, FCLBridgeCallback {
     private InputMagnifierView inputMagnifier;
     private TouchControllerInputView touchControllerInputView;
     private FCLProgressBar launchProgress;
+    private VideoView launchWallpaperVideo;
     private CursorView cursorView;
     private ViewManager viewManager;
     private Gyroscope gyroscope;
@@ -885,8 +889,9 @@ public class GameMenu implements MenuCallback, FCLBridgeCallback {
         if (!isSimulated()) {
             inputMagnifier.setup(activity.findViewById(R.id.texture_view), touchCharInput, menuSetting);
             if (menuSetting.isShowLaunchProgress()) {
-                ImageUtil.loadInto(baseLayout, ThemeEngine.getInstance().getTheme().getBackground(activity));
+                showLaunchWallpaperVideo();
                 launchProgress.setVisibility(View.VISIBLE);
+                launchProgress.bringToFront();
             }
             assert getBridge() != null;
             gameOption = new GameOption(getBridge().getGameDir());
@@ -1038,6 +1043,7 @@ public class GameMenu implements MenuCallback, FCLBridgeCallback {
     @Override
     public void onGraphicOutput() {
         graphicOutput = true;
+        stopLaunchWallpaperVideo();
         baseLayout.setBackground(null);
         baseLayout.removeView(launchProgress);
         if (!menuSetting.isShowLog() && menuSetting.isAutoShowLog()) {
@@ -1435,6 +1441,68 @@ public class GameMenu implements MenuCallback, FCLBridgeCallback {
                 return;
             }
             menuSetting.setImeToggleModifier(position);
+        } else if (tag == RightMenuTag.FPS_LIMIT) {
+            int[] values = MenuSetting.FPS_LIMIT_VALUES;
+            if (position >= 0 && position < values.length) {
+                int fps = values[position];
+                menuSetting.setFpsLimit(fps);
+                if (gameOption != null) {
+                    gameOption.set("maxFps", String.valueOf(fps));
+                    gameOption.save();
+                }
+                String label = position < MenuSetting.FPS_LIMIT_LABELS.size()
+                        ? MenuSetting.FPS_LIMIT_LABELS.get(position) : String.valueOf(fps);
+                Toast.makeText(activity, activity.getString(R.string.menu_settings_fps_limit_toast, label), Toast.LENGTH_LONG).show();
+            }
+        }
+    }
+
+    /** 进入游戏主界面前的加载遮罩：循环静音播放默认动态壁纸，解码失败回退静态主题背景 */
+    private void showLaunchWallpaperVideo() {
+        try {
+            baseLayout.setBackgroundColor(Color.BLACK);
+            launchWallpaperVideo = new VideoView(activity);
+            RelativeLayout.LayoutParams lp = new RelativeLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+            lp.addRule(RelativeLayout.CENTER_IN_PARENT, RelativeLayout.TRUE);
+            lp.setMargins(0, 0, 0, 0);
+            launchWallpaperVideo.setVideoURI(Uri.parse(
+                    "android.resource://" + activity.getPackageName() + "/" + R.raw.gunmu_default_wallpaper));
+            launchWallpaperVideo.setOnPreparedListener(mp -> {
+                mp.setVolume(0f, 0f);
+                mp.setLooping(true);
+                if (!graphicOutput && launchWallpaperVideo != null) {
+                    launchWallpaperVideo.start();
+                }
+            });
+            launchWallpaperVideo.setOnCompletionListener(mp -> {
+                if (!graphicOutput) {
+                    mp.seekTo(0);
+                    mp.start();
+                }
+            });
+            launchWallpaperVideo.setOnErrorListener((mp, what, extra) -> {
+                stopLaunchWallpaperVideo();
+                ImageUtil.loadInto(baseLayout, ThemeEngine.getInstance().getTheme().getBackground(activity));
+                launchProgress.bringToFront();
+                return true;
+            });
+            baseLayout.addView(launchWallpaperVideo, 0, lp);
+        } catch (Exception e) {
+            Logging.LOG.log(java.util.logging.Level.WARNING, "Failed to play default wallpaper on launch screen", e);
+            stopLaunchWallpaperVideo();
+            ImageUtil.loadInto(baseLayout, ThemeEngine.getInstance().getTheme().getBackground(activity));
+        }
+    }
+
+    private void stopLaunchWallpaperVideo() {
+        if (launchWallpaperVideo != null) {
+            try {
+                launchWallpaperVideo.stopPlayback();
+            } catch (Exception ignored) {
+            }
+            baseLayout.removeView(launchWallpaperVideo);
+            launchWallpaperVideo = null;
         }
     }
 

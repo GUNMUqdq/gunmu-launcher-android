@@ -25,13 +25,15 @@ object GunMuTurbo {
     private const val MODE_TURBO = "turbo"
     private const val MODE_BALANCED = "balanced"
 
-    private const val JVM_ARGS =
+    internal const val JVM_ARGS =
         "-XX:+UseG1GC -XX:+UnlockExperimentalVMOptions -XX:+ParallelRefProcEnabled " +
-                "-XX:+DisableExplicitGC -XX:+UseStringDeduplication " +
-                "-XX:G1NewSizePercent=25 -XX:G1MaxNewSizePercent=40 " +
-                "-XX:G1HeapRegionSize=4M -XX:G1ReservePercent=15 " +
-                "-XX:G1MixedGCLiveThresholdPercent=85 -XX:InitiatingHeapOccupancyPercent=20 " +
-                "-XX:MaxGCPauseMillis=100"
+                "-XX:+DisableExplicitGC -XX:+UseStringDeduplication -XX:+AlwaysPreTouch " +
+                "-XX:+PerfDisableSharedMem " +
+                "-XX:G1NewSizePercent=30 -XX:G1MaxNewSizePercent=40 " +
+                "-XX:G1HeapRegionSize=2M -XX:G1ReservePercent=20 " +
+                "-XX:G1MixedGCLiveThresholdPercent=85 -XX:InitiatingHeapOccupancyPercent=15 " +
+                "-XX:G1MixedGCCountTarget=4 -XX:SurvivorRatio=32 " +
+                "-XX:MaxGCPauseMillis=50"
 
     private val TURBO_OPTIONS = mapOf(
         "renderDistance" to "6",
@@ -44,7 +46,7 @@ object GunMuTurbo {
         "clouds" to "false",
         "entityDistance" to "50.0",
         "biomeBlendRadius" to "0",
-        "maxFps" to "60",
+        "maxFps" to "260",
         "enableVsync" to "false",
         "useVbo" to "true"
     )
@@ -60,7 +62,7 @@ object GunMuTurbo {
         "clouds" to "true",
         "entityDistance" to "75.0",
         "biomeBlendRadius" to "2",
-        "maxFps" to "60",
+        "maxFps" to "260",
         "enableVsync" to "false",
         "useVbo" to "true"
     )
@@ -104,7 +106,7 @@ object GunMuTurbo {
         val info = ActivityManager.MemoryInfo()
         am?.getMemoryInfo(info)
         val totalMb = (info.totalMem / 1024L / 1024L).toInt()
-        return (totalMb / 4).coerceIn(1536, 4096)
+        return (totalMb / 3).coerceIn(2048, 4096)
     }
 
     @JvmStatic
@@ -147,7 +149,7 @@ object GunMuTurbo {
         val repository = profile.repository
         val isTurbo = mode == MODE_TURBO
         val scale = if (isTurbo) 0.75 else 0.85
-        val heap = minOf(if (isTurbo) 2560 else 3072, deviceHeapCap(ctx))
+        val heap = minOf(3584, deviceHeapCap(ctx))
         val opts = if (isTurbo) TURBO_OPTIONS else BALANCED_OPTIONS
 
         val cfg = File(repository.getVersionRoot(versionId), "fclversion.cfg")
@@ -183,11 +185,13 @@ object GunMuTurbo {
         val options = File(runDir, "options.txt")
         if (!options.parentFile.isDirectory) options.parentFile?.mkdirs()
 
-        // 2. 渲染缩放 + 持续性能模式（前者是手机端最有效的提帧手段）
+        // 2. 渲染缩放 + 帧率上限（持续性能模式在鸿蒙/华为机型上会限制峰值频率导致帧率回落抖动，故关闭）
         val ms = readMenuSetting()
         ms.windowScale = scale
         ms.isForceResolution = false
-        ms.isPerformanceMode = true
+        ms.isPerformanceMode = false
+        ms.isRequestMaxRefreshRate = true
+        ms.fpsLimit = 260
         writeMenuSetting(ms)
 
         // 3. 游戏内画质选项
