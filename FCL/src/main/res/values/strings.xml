@@ -2023,6 +2023,8 @@
     <!-- GunMu Launcher 1.8.0: visual styles -->
     <string name="style_title">Visual Style</string>
     <string name="style_desc">Switch the whole interface palette and material: Ink / Vermilion / Arcade / Glass</string>
+    <string name="style_amethyst">Amethyst Night</string>
+    <string name="style_amethyst_desc">Deep violet night + glowing amethyst edges</string>
     <string name="style_ink">Ink &amp; Moss</string>
     <string name="style_ink_desc">Charcoal hard edges + moss hairlines, crisp and restrained</string>
     <string name="style_vermilion">Vermilion Ink</string>

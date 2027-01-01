@@ -20,7 +20,9 @@ import kotlinx.serialization.InternalSerializationApi
 object GunMuStyle {
     private const val PREF = "gunmu_visual_style"
     private const val PREF_INITIALIZED = "gunmu_visual_style_initialized"
+    private const val PREF_MIGRATED_AMETHYST = "gunmu_visual_style_migrated_amethyst"
 
+    const val AMETHYST = "amethyst"
     const val INK = "ink"
     const val VERMILION = "vermilion"
     const val ARCADE = "arcade"
@@ -36,6 +38,10 @@ object GunMuStyle {
     )
 
     val styles: List<Style> = listOf(
+        Style(
+            AMETHYST, R.string.style_amethyst, R.string.style_amethyst_desc,
+            R.style.Theme_GunMu_Amethyst, 0xFF7C4DFF.toInt(), 0xFF9E7BFF.toInt()
+        ),
         Style(
             INK, R.string.style_ink, R.string.style_ink_desc,
             R.style.Theme_GunMu_Ink, 0xFF8BE04E.toInt(), 0xFFA3F267.toInt()
@@ -57,8 +63,8 @@ object GunMuStyle {
     @JvmStatic
     fun getStyleId(context: Context): String {
         val saved = context.getSharedPreferences(PREF, Context.MODE_PRIVATE)
-            .getString("id", INK) ?: INK
-        return styles.firstOrNull { it.id == saved }?.id ?: INK
+            .getString("id", AMETHYST) ?: AMETHYST
+        return styles.firstOrNull { it.id == saved }?.id ?: AMETHYST
     }
 
     @JvmStatic
@@ -72,6 +78,25 @@ object GunMuStyle {
      * 首次启动时把主题主色对齐到默认风格（不覆盖用户之后用调色板自定义的配色）。
      * 必须在 ThemeEngine.setupThemeEngine 之后调用。
      */
+    /**
+     * v1.8.13 一次性迁移：仍停留在旧默认风格（墨木机能）的用户切到「暗夜紫晶」品牌风格，
+     * 并把主题强调色同步为紫晶色；用户手动选过的其他风格与自定义调色不动。
+     * 必须在 ThemeEngine.setupThemeEngine 之后、setTheme 之前调用。
+     */
+    @JvmStatic
+    fun migrateToAmethyst(context: Context) {
+        val prefs = context.getSharedPreferences(PREF, Context.MODE_PRIVATE)
+        if (prefs.getBoolean(PREF_MIGRATED_AMETHYST, false)) return
+        prefs.edit().putBoolean(PREF_MIGRATED_AMETHYST, true).apply()
+        val saved = prefs.getString("id", INK) ?: INK
+        if (saved == INK && prefs.getBoolean(PREF_INITIALIZED, false)) {
+            val style = styles.first { it.id == AMETHYST }
+            prefs.edit().putString("id", AMETHYST).apply()
+            ThemeEngine.getInstance().applyAndSave(context, style.accentLight)
+            ThemeEngine.getInstance().applyAndSaveDark(context, style.accentDark)
+        }
+    }
+
     @JvmStatic
     fun ensureInitialAccent(context: Context) {
         val prefs = context.getSharedPreferences(PREF, Context.MODE_PRIVATE)

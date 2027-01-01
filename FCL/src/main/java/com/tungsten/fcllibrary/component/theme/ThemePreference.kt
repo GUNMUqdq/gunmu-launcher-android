@@ -16,8 +16,8 @@ import java.io.OutputStream
 @OptIn(kotlinx.serialization.InternalSerializationApi::class)
 @Serializable
 data class ThemePreference(
-    val color: Int = 0xFFE06A1F.toInt(),
-    val colorDark: Int = 0xFFF07A2A.toInt(),
+    val color: Int = 0xFF7C4DFF.toInt(),
+    val colorDark: Int = 0xFF9E7BFF.toInt(),
     val color2: Int = 0xFF000000.toInt(),
     val color2Dark: Int = 0xFFFFFFFF.toInt(),
     val fullscreen: Boolean = false,

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 无版本空状态：近不透明深色玻璃盖住下方版本栏，细橙描边 + 20dp 圆角 -->
+<!-- 无版本空状态：近不透明深色玻璃盖住下方版本栏，细紫晶描边 + 20dp 圆角 -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <gradient
         android:angle="270"
@@ -7,5 +7,5 @@
         android:endColor="#EC101218"
         android:type="linear" />
     <corners android:radius="20dp" />
-    <stroke android:width="1dp" android:color="#59F07A2A" />
+    <stroke android:width="1dp" android:color="#599E7BFF" />
 </shape>

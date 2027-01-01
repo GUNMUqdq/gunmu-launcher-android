@@ -42,6 +42,8 @@ public class FCLActivity extends AppCompatActivity {
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         ThemeEngine.getInstance().setupThemeEngine(this);
+        // v1.8.13 一次性迁移：旧默认风格用户切到「暗夜紫晶」（需在 setTheme 读取风格 id 之前）
+        GunMuStyle.migrateToAmethyst(this);
         // 棍木启动器：按用户选择的视觉风格设置主题（必须早于 super.onCreate / setContentView），
         // 所有 ?attr/gunmu* 背景、描边与圆角随主题一次生效
         setTheme(GunMuStyle.getThemeRes(this));

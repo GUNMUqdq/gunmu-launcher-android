@@ -22,7 +22,7 @@
         <item name="gunmuMenuBgEnd">#960E1017</item>
         <item name="gunmuBtnBg">#CC1A1C26</item>
         <item name="gunmuStroke">#3DFFFFFF</item>
-        <item name="gunmuAccentStroke">#66F07A2A</item>
+        <item name="gunmuAccentStroke">#AA8B5CF6</item>
         <item name="gunmuScrim">#CC000000</item>
         <item name="gunmuRadius">20dp</item>
         <item name="gunmuMenuRadius">20dp</item>
@@ -38,7 +38,7 @@
         <item name="gunmuMenuBgEnd">#960E1017</item>
         <item name="gunmuBtnBg">#CC1A1C26</item>
         <item name="gunmuStroke">#3DFFFFFF</item>
-        <item name="gunmuAccentStroke">#66F07A2A</item>
+        <item name="gunmuAccentStroke">#AA8B5CF6</item>
         <item name="gunmuScrim">#CC000000</item>
         <item name="gunmuRadius">20dp</item>
         <item name="gunmuMenuRadius">20dp</item>

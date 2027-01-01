@@ -16,6 +16,22 @@
         <attr name="gunmuStrokeWidth" format="dimension" />
     </declare-styleable>
 
+    <!-- 暗夜紫晶：深紫夜幕卡片 + 紫晶描边微光，圆润玻璃感，棍木默认品牌风格 -->
+    <style name="Theme.GunMu.Amethyst" parent="Theme.FoldCraftLauncher">
+        <item name="gunmuCardBg">#F31A1129</item>
+        <item name="gunmuCardBgEnd">#F3140D20</item>
+        <item name="gunmuMenuBg">#FA130D22</item>
+        <item name="gunmuMenuBgEnd">#FA0F0A1B</item>
+        <item name="gunmuBtnBg">#E8241740</item>
+        <item name="gunmuStroke">#4D9F7BEE</item>
+        <item name="gunmuAccentStroke">#AA8B5CF6</item>
+        <item name="gunmuScrim">#CC0A0616</item>
+        <item name="gunmuRadius">16dp</item>
+        <item name="gunmuMenuRadius">16dp</item>
+        <item name="gunmuSmallRadius">10dp</item>
+        <item name="gunmuStrokeWidth">1dp</item>
+    </style>
+
     <!-- 墨木机能：硬边炭墨 + 苔绿细线，去圆角玻璃、去通用橙 -->
     <style name="Theme.GunMu.Ink" parent="Theme.FoldCraftLauncher">
         <item name="gunmuCardBg">#F2111614</item>

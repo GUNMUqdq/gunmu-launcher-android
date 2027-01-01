@@ -1870,6 +1870,8 @@
     <!-- 棍木启动器 1.8.0：视觉风格 -->
     <string name="style_title">视觉风格</string>
     <string name="style_desc">切换整套界面配色与材质：墨木机能 / 朱砂东方 / 霓虹街机 / 液态玻璃</string>
+    <string name="style_amethyst">暗夜紫晶</string>
+    <string name="style_amethyst_desc">深紫夜幕 + 紫晶描边微光，圆润通透</string>
     <string name="style_ink">墨木机能</string>
     <string name="style_ink_desc">炭墨硬边 + 苔绿细线，利落不花哨</string>
     <string name="style_vermilion">朱砂东方</string>
