@@ -111,7 +111,7 @@ public class ModpackSelectionPage extends FCLPage implements View.OnClickListene
 
                     TaskDialog taskDialog = new TaskDialog(getContext(), new TaskCancellationAction(AppCompatDialog::dismiss));
                     taskDialog.setTitle(getContext().getString(R.string.message_downloading));
-                    TaskExecutor executor = new FileDownloadTask(url, modpack.toFile(), null)
+                    TaskExecutor executor = new FileDownloadTask(com.tungsten.fclcore.mod.ModMirror.fileUrls(String.valueOf(url)), modpack.toFile(), null)
                             .whenComplete(Schedulers.androidUIThread(), e -> {
                                 if (e == null) {
                                     LocalModpackPage page = new LocalModpackPage(getContext(), FCLPage.PAGE_ID_TEMP, profile, updateVersion, modpack.toFile());

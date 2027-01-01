@@ -42,7 +42,6 @@ import com.tungsten.fclcore.util.io.NetworkUtils;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
-import java.lang.reflect.Type;
 import java.net.URL;
 import java.nio.ByteBuffer;
 import java.nio.channels.SeekableByteChannel;
@@ -389,7 +388,7 @@ public final class CurseForgeRemoteModRepository implements RemoteModRepository 
     }
 
     /** 按镜像候选依次 GET JSON，任一成功即返回；全部失败抛 IOException */
-    private static <T> T getJsonWithMirrors(String officialUrl, Type type) throws IOException {
+    private static <T> T getJsonWithMirrors(String officialUrl, java.lang.reflect.Type type) throws IOException {
         IOException lastIo = null;
         Throwable lastErr = null;
         for (String url : ModMirror.apiCandidates(officialUrl)) {

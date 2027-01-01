@@ -42,7 +42,6 @@ import org.jetbrains.annotations.Nullable;
 
 import java.io.FileNotFoundException;
 import java.io.IOException;
-import java.lang.reflect.Type;
 import java.net.URL;
 import java.nio.file.Path;
 import java.time.Instant;
@@ -139,7 +138,7 @@ public final class ModrinthRemoteModRepository implements RemoteModRepository {
     }
 
     /** 按镜像候选依次 GET JSON，任一成功即返回；全部失败抛 IOException */
-    private static <T> T getJsonWithMirrors(String officialUrl, Type type) throws IOException {
+    private static <T> T getJsonWithMirrors(String officialUrl, java.lang.reflect.Type type) throws IOException {
         IOException lastIo = null;
         Throwable lastErr = null;
         for (String url : ModMirror.apiCandidates(officialUrl)) {
