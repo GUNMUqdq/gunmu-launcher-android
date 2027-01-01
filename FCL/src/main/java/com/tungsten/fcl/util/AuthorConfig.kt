@@ -12,13 +12,12 @@ object AuthorConfig {
     private const val PREFS = "gunmu_author"
     const val DEFAULT_CODE = "gunmu2027"
 
-    private const val DEFAULT_ANN_TITLE = "棍木启动器 v1.6.2 三角洲风格下载页"
+    private const val DEFAULT_ANN_TITLE = "棍木启动器 v1.6.3 界面更清爽"
     private const val DEFAULT_ANN_CONTENT =
-        "棍木启动器 v1.6.2：\n\n" +
-                "· 下载直接进三角洲风格视频加载页：大百分比、底部进度条、实时字节进度\n" +
-                "· 移除中间确认卡片与旧下载弹窗；右上角可「先不下载」直接进入启动器\n" +
-                "· 下载完成自动进入游戏；保留前台通知与停止按钮\n" +
-                "· 保留整合包导入向导、反馈中心、音乐、壁纸、作者专属、一键配置与一键汉化\n\n" +
+        "棍木启动器 v1.6.3：\n\n" +
+                "· 无游戏版本时的提示改为右下角小条：不再用大卡片遮挡画面、版本卡片和启动按钮\n" +
+                "· 保留「下载 26.4」一键进视频加载页下载与「导入整合包」入口\n" +
+                "· 下载完成自动进入游戏；右上角可「先不下载」\n\n" +
                 "由 棍木 (GunMu) 制作维护，基于 Fold Craft Launcher（GPL-3.0）。\n" +
                 "感谢使用，祝你玩得开心！"
 
