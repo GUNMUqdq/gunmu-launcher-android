@@ -106,8 +106,12 @@ public final class ModrinthRemoteModRepository implements RemoteModRepository {
         );
         String officialSearchUrl = NetworkUtils.withQuery(PREFIX + "/v2/search", query);
         List<URL> candidates = new ArrayList<>();
-        for (String u : ModMirror.apiCandidates(officialSearchUrl)) {
-            candidates.add(NetworkUtils.toURL(u));
+        List<String> apiUrls = ModMirror.apiCandidates(officialSearchUrl);
+        for (int i = 0; i < apiUrls.size(); i++) {
+            int times = (i == 0) ? 3 : 1;
+            for (int r = 0; r < times; r++) {
+                candidates.add(NetworkUtils.toURL(apiUrls.get(i)));
+            }
         }
         for (URL extra : downloadProvider.injectURLWithCandidates(officialSearchUrl)) {
             if (!candidates.contains(extra)) candidates.add(extra);
@@ -125,6 +129,7 @@ public final class ModrinthRemoteModRepository implements RemoteModRepository {
                 return new SearchResult(response.getHits().stream().map(ProjectSearchResult::toMod), (int) Math.ceil((double) response.totalHits / pageSize));
             } catch (Exception e) {
                 LOG.warning("Failed to search addons: " + candidate + "\n" + e);
+                sleepQuietly(700);
                 IOException io = e instanceof IOException ? (IOException) e : new IOException(e);
                 if (exception == null) {
                     exception = io;
@@ -137,19 +142,35 @@ public final class ModrinthRemoteModRepository implements RemoteModRepository {
         throw exception != null ? exception : new IOException("No candidates found");
     }
 
-    /** 按镜像候选依次 GET JSON，任一成功即返回；全部失败抛 IOException */
+    private static void sleepQuietly(long ms) {
+        try {
+            Thread.sleep(ms);
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    /** 按镜像候选依次 GET JSON；MCIM 镜像候选内部最多重试 3 次（预热冷缓存）再切下一个候选 */
     private static <T> T getJsonWithMirrors(String officialUrl, java.lang.reflect.Type type) throws IOException {
         IOException lastIo = null;
         Throwable lastErr = null;
-        for (String url : ModMirror.apiCandidates(officialUrl)) {
-            try {
-                LOG.info("Fetching " + url);
-                return HttpRequest.GET(url).getJson(type);
-            } catch (Exception e) {
-                lastErr = e;
-                LOG.warning("Failed to fetch " + url + ": " + e);
-                if (e instanceof IOException io) {
-                    lastIo = io;
+        List<String> urls = ModMirror.apiCandidates(officialUrl);
+        for (int idx = 0; idx < urls.size(); idx++) {
+            String url = urls.get(idx);
+            int attempts = (idx == 0) ? 3 : 1;
+            for (int i = 0; i < attempts; i++) {
+                try {
+                    LOG.info("Fetching " + url + " (attempt " + (i + 1) + "/" + attempts + ")");
+                    return HttpRequest.GET(url).getJson(type);
+                } catch (Exception e) {
+                    lastErr = e;
+                    LOG.warning("Failed to fetch " + url + " attempt " + (i + 1) + ": " + e);
+                    if (e instanceof IOException io) {
+                        lastIo = io;
+                    }
+                    if (i + 1 < attempts) {
+                        sleepQuietly(800L * (i + 1));
+                    }
                 }
             }
         }

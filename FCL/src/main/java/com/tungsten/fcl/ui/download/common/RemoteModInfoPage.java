@@ -186,6 +186,12 @@ public class RemoteModInfoPage extends FCLPage implements View.OnClickListener {
                     if (exception != null) {
                         // 失败时只显示重试入口：setLoading(false) 会重新显示内容区，把重试图标盖在底下
                         setFailed();
+                        Throwable cause = exception.getCause() != null ? exception.getCause() : exception;
+                        String detail = String.valueOf(cause.getMessage());
+                        if (detail.length() > 100) detail = detail.substring(0, 100);
+                        android.widget.Toast.makeText(getContext(), getContext().getString(R.string.mod_download_failed_title)
+                                + "：" + cause.getClass().getSimpleName() + (detail.equals("null") ? "" : " " + detail)
+                                + "，可点下方刷新图标重试", android.widget.Toast.LENGTH_LONG).show();
                         return;
                     }
                     this.allVersions = result;
