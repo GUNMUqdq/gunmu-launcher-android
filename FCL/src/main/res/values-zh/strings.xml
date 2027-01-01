@@ -887,6 +887,12 @@
     <string name="mods_mcmod_search">在 MCMOD 搜索</string>
     <string name="mods_modrinth">Modrinth</string>
     <string name="mods_aggregate">聚合搜索</string>
+    <string name="mod_download_loading_hint">正在加载模组列表（已启用国内镜像加速）…</string>
+    <string name="mod_download_failed_title">模组列表加载失败</string>
+    <string name="mod_download_failed_tip">请检查网络后点「重试」，或点「换源重试」切换到其他社区源（推荐 Modrinth / 聚合搜索）。</string>
+    <string name="mod_download_retry">重试</string>
+    <string name="mod_download_switch_source">换源重试</string>
+    <string name="mod_download_empty_hint">没有找到匹配的模组：试试把游戏版本选为「全部」、更换分类或清空关键词。</string>
     <string name="search_aggregate_partial">无法连接到 %1$s，当前仅显示 %2$s 的搜索结果，可能不全</string>
     <string name="favorites">收藏</string>
     <string name="favorite_empty_title">暂无收藏</string>

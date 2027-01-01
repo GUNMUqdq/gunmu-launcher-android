@@ -117,7 +117,7 @@ public class ModrinthCompletionTask extends Task<Void> {
                 continue;
             if (modsDirectory.equals(filePath.getParent()) && this.modManager.hasSimpleMod(FileUtils.getName(filePath)))
                 continue;
-            FileDownloadTask task = new FileDownloadTask(file.getDownloads(), filePath.toFile());
+            FileDownloadTask task = new FileDownloadTask(com.tungsten.fclcore.mod.ModMirror.expandFileUrls(file.getDownloads()), filePath.toFile());
             task.setCacheRepository(dependency.getCacheRepository());
             task.setCaching(true);
             dependencies.add(task.withCounter("fcl.modpack.download"));

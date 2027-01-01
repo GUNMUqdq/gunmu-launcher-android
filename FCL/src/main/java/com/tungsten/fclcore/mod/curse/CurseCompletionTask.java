@@ -149,7 +149,7 @@ public final class CurseCompletionTask extends Task<Void> {
                             return Stream.empty();
                         }
 
-                        FileDownloadTask task = new FileDownloadTask(f.getUrl(), path);
+                        FileDownloadTask task = new FileDownloadTask(com.tungsten.fclcore.mod.ModMirror.fileUrls(f.getUrl() != null ? f.getUrl().toExternalForm() : null), path);
                         task.setCacheRepository(dependency.getCacheRepository());
                         task.setCaching(true);
                         return Stream.of(task.withCounter("fcl.modpack.download"));

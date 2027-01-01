@@ -61,7 +61,7 @@ public class RemoteModVersionPage extends FCLPage {
         MainActivity.getInstance().fileLauncher.launchSingleSelection(null, null, true, files -> {
             if (files == null) return;
             String folder = files.get(0).getPath();
-            FileDownloadTask fileTask = new FileDownloadTask(NetworkUtils.toURL(file.file().url()), new File(folder, file.file().filename()), file.file().getIntegrityCheck());
+            FileDownloadTask fileTask = new FileDownloadTask(com.tungsten.fclcore.mod.ModMirror.fileUrls(file.file().url()), new File(folder, file.file().filename()), file.file().getIntegrityCheck());
             fileTask.setName(file.name());
             Task<Void> downloadTask = Task.composeAsync(() -> fileTask);
             TaskExecutor executor = downloadTask.executor();

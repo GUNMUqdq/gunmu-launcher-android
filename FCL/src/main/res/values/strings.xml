@@ -990,6 +990,12 @@
     <string name="mods_mcmod_search">Search in MCMOD</string>
     <string name="mods_modrinth">Modrinth</string>
     <string name="mods_aggregate">Aggregated</string>
+    <string name="mod_download_loading_hint">Loading mod list from community sources…</string>
+    <string name="mod_download_failed_title">Failed to load mod list</string>
+    <string name="mod_download_failed_tip">Check your network and tap Retry, or tap Switch source to try another community source.</string>
+    <string name="mod_download_retry">Retry</string>
+    <string name="mod_download_switch_source">Switch source &amp; retry</string>
+    <string name="mod_download_empty_hint">No matching mods found. Try setting game version to All or changing category / keyword.</string>
     <string name="search_aggregate_partial">Failed to connect to %1$s, currently only showing results from %2$s. Results may be incomplete.</string>
     <string name="favorites">Favorites</string>
     <string name="favorite_empty_title">No favorites yet</string>

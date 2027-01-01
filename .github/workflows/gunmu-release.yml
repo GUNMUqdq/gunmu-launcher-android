@@ -16,6 +16,7 @@ jobs:
       GUNMU_KEYSTORE_PASSWORD: ${{ secrets.GUNMU_KEYSTORE_PASSWORD }}
       GUNMU_KEY_ALIAS: ${{ secrets.GUNMU_KEY_ALIAS }}
       GUNMU_KEY_PASSWORD: ${{ secrets.GUNMU_KEY_PASSWORD }}
+      CURSE_API_KEY: ${{ secrets.CURSE_API_KEY }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v7

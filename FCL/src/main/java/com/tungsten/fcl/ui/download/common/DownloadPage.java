@@ -45,6 +45,7 @@ import com.tungsten.fclcore.fakefx.beans.property.SimpleStringProperty;
 import com.tungsten.fclcore.fakefx.beans.property.StringProperty;
 import com.tungsten.fclcore.fakefx.collections.FXCollections;
 import com.tungsten.fclcore.mod.ModLoaderType;
+import com.tungsten.fclcore.mod.ModMirror;
 import com.tungsten.fclcore.mod.ModDependenciesResolver;
 import com.tungsten.fclcore.mod.ModManager;
 import com.tungsten.fclcore.mod.LocalModFile;
@@ -144,15 +145,19 @@ public class DownloadPage extends FCLPage implements View.OnClickListener {
     private FCLButton search;
     private FCLButton installModpack;
     private FCLButton translate;
-    private LinearLayoutCompat listLayout;
+    private View listLayout;
     private FCLTextView page;
     private FCLButton next;
     private FCLButton previous;
     private FCLButton first;
     private FCLButton last;
     private RecyclerView recyclerView;
-    private FCLProgressBar progressBar;
-    private FCLImageButton retry;
+    private View progressBar;
+    private View retry;
+    private View loadingBox;
+    private View failedBox;
+    private FCLTextView failedMessage;
+    private FCLButton switchSource;
 
     protected PageDownloadBinding binding;
     protected ModLoaderType selectedModLoader;
@@ -165,6 +170,9 @@ public class DownloadPage extends FCLPage implements View.OnClickListener {
      * 下载源变化时重置页码并重新搜索（分类为统一静态表，随源切换无需刷新）
      */
     private final InvalidationListener sourceListener = observable -> {
+        if (sourceSpinner != null) {
+            sourceSpinner.setSelection(sourceIndexOf(downloadSource.get()));
+        }
         pageOffset.set(0);
         search();
     };
@@ -481,11 +489,19 @@ public class DownloadPage extends FCLPage implements View.OnClickListener {
             gameVersionSpinner.setEnabled(!loading);
             categorySpinner.setEnabled(!loading);
             sortSpinner.setEnabled(!loading);
-            progressBar.setVisibility(loading ? View.VISIBLE : View.GONE);
-            listLayout.setVisibility(loading ? View.GONE : View.VISIBLE);
-            recyclerView.setVisibility(loading ? View.GONE : View.VISIBLE);
             if (loading) {
+                loadingBox.setVisibility(View.VISIBLE);
+                progressBar.setVisibility(View.VISIBLE);
+                listLayout.setVisibility(View.GONE);
+                recyclerView.setVisibility(View.GONE);
+                failedBox.setVisibility(View.GONE);
                 retry.setVisibility(View.GONE);
+            } else {
+                loadingBox.setVisibility(View.GONE);
+                progressBar.setVisibility(View.GONE);
+                failedBox.setVisibility(View.GONE);
+                listLayout.setVisibility(View.VISIBLE);
+                recyclerView.setVisibility(View.VISIBLE);
             }
         });
     }
@@ -494,9 +510,44 @@ public class DownloadPage extends FCLPage implements View.OnClickListener {
         Schedulers.androidUIThread().execute(() -> {
             retry.setVisibility(View.VISIBLE);
             progressBar.setVisibility(View.GONE);
+            loadingBox.setVisibility(View.GONE);
+            failedBox.setVisibility(View.VISIBLE);
             listLayout.setVisibility(View.GONE);
             recyclerView.setVisibility(View.GONE);
+            if (switchSource != null) {
+                switchSource.setVisibility(pageId == PAGE_ID_DOWNLOAD_WORLD ? View.GONE : View.VISIBLE);
+            }
         });
+    }
+
+    /** 把搜索异常压缩成用户能看懂的一两行原因，附上重试/换源提示 */
+    private CharSequence buildSearchErrorText(Throwable exception) {
+        String reason = "网络请求失败";
+        Throwable cur = exception;
+        for (int depth = 0; cur != null && depth < 8; depth++) {
+            if (cur instanceof java.net.SocketTimeoutException) {
+                reason = "连接超时（服务器响应过慢）";
+                break;
+            }
+            if (cur instanceof java.net.UnknownHostException) {
+                reason = "域名解析失败（DNS 无法连接社区源）";
+                break;
+            }
+            if (cur instanceof java.net.ConnectException) {
+                reason = "连接被拒绝（网络无法连通社区源）";
+                break;
+            }
+            if (cur instanceof com.tungsten.fclcore.util.io.ResponseCodeException rce) {
+                reason = "服务器返回错误码 " + rce.getResponseCode();
+                break;
+            }
+            if (cur instanceof javax.net.ssl.SSLException) {
+                reason = "SSL 握手失败（证书或网络拦截）";
+                break;
+            }
+            cur = cur.getCause();
+        }
+        return reason + "\n" + getContext().getString(R.string.mod_download_failed_tip);
     }
 
     /** 供 AI 助手等外部页面跳转：切到整合包下载模式并按关键词搜索 */
@@ -612,7 +663,12 @@ public class DownloadPage extends FCLPage implements View.OnClickListener {
                         startState.adapter = adapter;
                         recyclerView.setLayoutManager(new LinearLayoutManager(getContext()));
                         recyclerView.setAdapter(adapter);
-                        if (outcome.partialWarning() != null) {
+                        if (failedMessage != null) {
+                            failedMessage.setText(R.string.mod_download_failed_tip);
+                        }
+                        if (outcome.mods().isEmpty()) {
+                            Toast.makeText(getContext(), R.string.mod_download_empty_hint, Toast.LENGTH_LONG).show();
+                        } else if (outcome.partialWarning() != null) {
                             Toast.makeText(getContext(), outcome.partialWarning(), Toast.LENGTH_LONG).show();
                         }
                     } else {
@@ -625,6 +681,10 @@ public class DownloadPage extends FCLPage implements View.OnClickListener {
                         }
                         setLoading(false);
                         setFailed();
+                        if (failedMessage != null) {
+                            failedMessage.setText(buildSearchErrorText(exception));
+                        }
+                        Toast.makeText(getContext(), R.string.mod_download_failed_title, Toast.LENGTH_SHORT).show();
                         this.pageOffset.set(startState.pageOffset);
                         pageCount.set(-1);
                         retrySearch = () -> search(userGameVersion, category, pageOffset, searchFilter, sort);
@@ -909,6 +969,11 @@ public class DownloadPage extends FCLPage implements View.OnClickListener {
         recyclerView = findViewById(R.id.list);
         progressBar = findViewById(R.id.progress);
         retry = findViewById(R.id.retry);
+        loadingBox = findViewById(R.id.loading_box);
+        failedBox = findViewById(R.id.failed_box);
+        failedMessage = findViewById(R.id.failed_message);
+        switchSource = findViewById(R.id.switch_source);
+        switchSource.setOnClickListener(this);
         next.setOnClickListener(this);
         previous.setOnClickListener(this);
         first.setOnClickListener(this);
@@ -927,9 +992,17 @@ public class DownloadPage extends FCLPage implements View.OnClickListener {
 
         versionList.addAll(Arrays.stream(RemoteModRepository.DEFAULT_GAME_VERSIONS).collect(Collectors.toList()));
         versionList.add(0, "");
-        gameVersionSpinner.setItems(versionList);
+        ArrayList<String> versionLabels = new ArrayList<>();
+        for (String v : versionList) {
+            versionLabels.add(v.isEmpty() ? getContext().getString(R.string.curse_category_0) : v);
+        }
+        gameVersionSpinner.setItems(versionLabels);
         gameVersionSpinner.setSelection(0);
-        gameVersionSpinner.setOnItemSelectedListener((index, item) -> gameVersion.set(item));
+        gameVersionSpinner.setOnItemSelectedListener((index, item) -> {
+            if (index >= 0 && index < versionList.size()) {
+                gameVersion.set(versionList.get(index));
+            }
+        });
 
         // 占位分类（switchType 时按模式重建：本地化模式为统一静态表，世界模式为动态 CF 分类树）
         categoryData.add(DownloadCategory.ALL);
@@ -1003,7 +1076,7 @@ public class DownloadPage extends FCLPage implements View.OnClickListener {
         DownloadAddonDialog dialog = new DownloadAddonDialog(context, file.file().filename(), name -> {
             Path dest = modsDirectory.resolve(name);
 
-            FileDownloadTask fileTask = new FileDownloadTask(NetworkUtils.toURL(file.file().url()), dest.toFile());
+            FileDownloadTask fileTask = new FileDownloadTask(ModMirror.fileUrls(file.file().url()), dest.toFile(), file.file().getIntegrityCheck());
             fileTask.setName(file.name());
             Task<Void> downloadTask = Task.composeAsync(() -> fileTask);
             TaskExecutor executor = downloadTask.whenComplete(Schedulers.androidUIThread(), exception -> {
@@ -1086,7 +1159,7 @@ public class DownloadPage extends FCLPage implements View.OnClickListener {
     /** 提交单个模组文件到下载队列：队列标题与保存文件均使用原始文件名；成功完成后刷新安装状态 */
     private void submitModDownload(Context context, String filename, RemoteMod.Version version, Path modsDirectory, ModManager modManager) {
         Path dest = modsDirectory.resolve(filename);
-        FileDownloadTask fileTask = new FileDownloadTask(NetworkUtils.toURL(version.file().url()), dest.toFile(), version.file().getIntegrityCheck());
+        FileDownloadTask fileTask = new FileDownloadTask(ModMirror.fileUrls(version.file().url()), dest.toFile(), version.file().getIntegrityCheck());
         fileTask.setName(filename);
         Task<Void> downloadTask = Task.composeAsync(() -> fileTask);
         TaskExecutor executor = downloadTask.whenComplete(Schedulers.androidUIThread(), exception -> {
@@ -1228,8 +1301,22 @@ public class DownloadPage extends FCLPage implements View.OnClickListener {
             pageOffset.set(pageCount.get() - 1);
             search();
         }
-        if (v == retry && retrySearch != null) {
-            retrySearch.run();
+        if (v == retry) {
+            if (retrySearch != null) {
+                retrySearch.run();
+            } else {
+                search();
+            }
+        }
+        if (v == switchSource) {
+            if (pageId == PAGE_ID_DOWNLOAD_WORLD) {
+                return;
+            }
+            String cur = downloadSource.get();
+            String nextSource = getContext().getString(R.string.mods_modrinth).equals(cur)
+                    ? getContext().getString(R.string.mods_curseforge)
+                    : getContext().getString(R.string.mods_modrinth);
+            downloadSource.set(nextSource);
         }
         if (v == page && pageCount.get() != 0 && pageCount.get() != -1) {
             new EditDialog(getContext(), s -> {

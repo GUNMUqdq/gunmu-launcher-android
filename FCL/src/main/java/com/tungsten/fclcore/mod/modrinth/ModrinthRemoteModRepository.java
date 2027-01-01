@@ -26,6 +26,7 @@ import com.google.gson.reflect.TypeToken;
 import com.tungsten.fclcore.download.DownloadProvider;
 import com.tungsten.fclcore.mod.LocalModFile;
 import com.tungsten.fclcore.mod.ModLoaderType;
+import com.tungsten.fclcore.mod.ModMirror;
 import com.tungsten.fclcore.mod.RemoteMod;
 import com.tungsten.fclcore.mod.RemoteModCache;
 import com.tungsten.fclcore.mod.RemoteModRepository;
@@ -41,6 +42,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.io.FileNotFoundException;
 import java.io.IOException;
+import java.lang.reflect.Type;
 import java.net.URL;
 import java.nio.file.Path;
 import java.time.Instant;
@@ -103,7 +105,14 @@ public final class ModrinthRemoteModRepository implements RemoteModRepository {
                 pair("limit", Integer.toString(pageSize)),
                 pair("index", convertSortType(sort))
         );
-        List<URL> candidates = downloadProvider.injectURLWithCandidates(NetworkUtils.withQuery(PREFIX + "/v2/search", query));
+        String officialSearchUrl = NetworkUtils.withQuery(PREFIX + "/v2/search", query);
+        List<URL> candidates = new ArrayList<>();
+        for (String u : ModMirror.apiCandidates(officialSearchUrl)) {
+            candidates.add(NetworkUtils.toURL(u));
+        }
+        for (URL extra : downloadProvider.injectURLWithCandidates(officialSearchUrl)) {
+            if (!candidates.contains(extra)) candidates.add(extra);
+        }
         IOException exception = null;
         for (URL candidate : candidates) {
             try {
@@ -111,16 +120,17 @@ public final class ModrinthRemoteModRepository implements RemoteModRepository {
                 Response<ProjectSearchResult> response = HttpRequest.GET(candidate.toString())
                         .getJson(new TypeToken<Response<ProjectSearchResult>>() {
                         }.getType());
+                if (response == null || response.getHits() == null) {
+                    throw new IOException("Empty Modrinth search response from " + candidate);
+                }
                 return new SearchResult(response.getHits().stream().map(ProjectSearchResult::toMod), (int) Math.ceil((double) response.totalHits / pageSize));
-            } catch (IOException e) {
+            } catch (Exception e) {
                 LOG.warning("Failed to search addons: " + candidate + "\n" + e);
-                if (candidates.size() == 1) {
-                    exception = e;
+                IOException io = e instanceof IOException ? (IOException) e : new IOException(e);
+                if (exception == null) {
+                    exception = io;
                 } else {
-                    if (exception == null) {
-                        exception = new IOException("Failed to search addons");
-                    }
-                    exception.addSuppressed(e);
+                    exception.addSuppressed(io);
                 }
             }
         }
@@ -128,29 +138,58 @@ public final class ModrinthRemoteModRepository implements RemoteModRepository {
         throw exception != null ? exception : new IOException("No candidates found");
     }
 
+    /** 按镜像候选依次 GET JSON，任一成功即返回；全部失败抛 IOException */
+    private static <T> T getJsonWithMirrors(String officialUrl, Type type) throws IOException {
+        IOException lastIo = null;
+        Throwable lastErr = null;
+        for (String url : ModMirror.apiCandidates(officialUrl)) {
+            try {
+                LOG.info("Fetching " + url);
+                return HttpRequest.GET(url).getJson(type);
+            } catch (Exception e) {
+                lastErr = e;
+                LOG.warning("Failed to fetch " + url + ": " + e);
+                if (e instanceof IOException io) {
+                    lastIo = io;
+                }
+            }
+        }
+        if (lastIo != null) throw lastIo;
+        throw new IOException("All Modrinth API candidates failed for " + officialUrl, lastErr);
+    }
+
     @Override
     public Optional<RemoteMod.Version> getRemoteVersionByLocalFile(LocalModFile localModFile, Path file) throws IOException {
         String sha1 = DigestUtils.digestToString("SHA-1", file);
 
         LOG.info("Matching file " + file.getFileName() + " (sha1: " + sha1 + ") via " + PREFIX + "/v2/version_file/" + sha1);
-        // SHA-1 按文件内容寻址，命中结果与负结果（404 未命中）均永久缓存
+        List<String> urlBases = ModMirror.apiCandidates(PREFIX + "/v2/version_file/" + sha1);
+        // SHA-1 按文件内容寻址，命中结果与负结果（所有候选均 404）均永久缓存
         ProjectVersion mod = RemoteModCache.getOrFetch("mr:sha1:" + sha1, RemoteModCache.TTL_PERMANENT,
                 ProjectVersion.class, () -> {
-                    try {
-                        return HttpRequest.GET(PREFIX + "/v2/version_file/" + sha1,
-                                        pair("algorithm", "sha1"))
-                                .getJson(ProjectVersion.class);
-                    } catch (ResponseCodeException e) {
-                        if (e.getResponseCode() == 404) {
-                            return null;
-                        } else {
-                            throw e;
+                    boolean notFound = false;
+                    Exception lastError = null;
+                    for (String base : urlBases) {
+                        try {
+                            return HttpRequest.GET(base, pair("algorithm", "sha1")).getJson(ProjectVersion.class);
+                        } catch (ResponseCodeException e) {
+                            if (e.getResponseCode() == 404) {
+                                notFound = true;
+                            } else {
+                                lastError = e;
+                            }
+                        } catch (FileNotFoundException e) {
+                            // HttpGetRequest 不检查状态码，404/410 直接从 getInputStream 抛出
+                            notFound = true;
+                        } catch (Exception e) {
+                            lastError = e;
                         }
-                    } catch (FileNotFoundException e) {
-                        // HttpGetRequest 不检查状态码，404/410 直接从 getInputStream 抛出，
-                        // 必须归为负缓存，否则每次扫描都会重复白查
+                    }
+                    if (lastError == null) {
+                        // 全部候选均返回 404 才视为未命中，避免镜像缺缓存误判
                         return null;
                     }
+                    throw lastError;
                 });
         return mod == null ? Optional.empty() : mod.toVersion();
     }
@@ -163,10 +202,23 @@ public final class ModrinthRemoteModRepository implements RemoteModRepository {
             return Collections.emptyMap();
         }
 
-        Map<String, BulkFiles> response = HttpRequest.POST(PREFIX + "/v2/version_files")
-                .json(mapOf(pair("hashes", sha1s), pair("algorithm", "sha1")))
-                .getJson(new TypeToken<Map<String, BulkFiles>>() {
-                }.getType());
+        Map<String, BulkFiles> response = null;
+        IOException lastError = null;
+        for (String url : ModMirror.apiCandidates(PREFIX + "/v2/version_files")) {
+            try {
+                response = HttpRequest.POST(url)
+                        .json(mapOf(pair("hashes", sha1s), pair("algorithm", "sha1")))
+                        .getJson(new TypeToken<Map<String, BulkFiles>>() {
+                        }.getType());
+                break;
+            } catch (Exception e) {
+                lastError = e instanceof IOException io ? io : new IOException(e);
+                LOG.warning("Failed to match files by sha1 via " + url + ": " + e);
+            }
+        }
+        if (response == null) {
+            throw lastError != null ? lastError : new IOException("Failed to match files by sha1");
+        }
 
         Map<String, ProjectVersionFile> result = new HashMap<>();
         for (Map.Entry<String, BulkFiles> entry : response.entrySet()) {
@@ -185,7 +237,7 @@ public final class ModrinthRemoteModRepository implements RemoteModRepository {
     public RemoteMod getModById(String id) throws IOException {
         String modId = StringUtils.removePrefix(id, "local-");
         Project project = RemoteModCache.getOrFetch("mr:mod:" + modId, RemoteModCache.TTL_DETAIL,
-                Project.class, () -> HttpRequest.GET(PREFIX + "/v2/project/" + modId).getJson(Project.class));
+                Project.class, () -> getJsonWithMirrors(PREFIX + "/v2/project/" + modId, Project.class));
         return project.toMod();
     }
 
@@ -214,24 +266,18 @@ public final class ModrinthRemoteModRepository implements RemoteModRepository {
         }
         List<ProjectVersion> versions = RemoteModCache.getOrFetch("mr:ver:" + modId + (gameVersion == null ? "" : ":" + gameVersion), RemoteModCache.TTL_VERSIONS,
                 JsonUtils.listTypeOf(ProjectVersion.class).getType(),
-                () -> {
-                    List<ProjectVersion> list = HttpRequest.GET(NetworkUtils.withQuery(PREFIX + "/v2/project/" + modId + "/version", query))
-                            .getJson(new TypeToken<List<ProjectVersion>>() {
-                            }.getType());
-                    return list;
-                });
+                () -> getJsonWithMirrors(NetworkUtils.withQuery(PREFIX + "/v2/project/" + modId + "/version", query),
+                        new TypeToken<List<ProjectVersion>>() {
+                        }.getType()));
         return versions.stream().map(ProjectVersion::toVersion).flatMap(Lang::toStream);
     }
 
     public List<Category> getCategoriesImpl() throws IOException {
         List<Category> categories = RemoteModCache.getOrFetch("mr:cat:" + projectType, RemoteModCache.TTL_CATEGORIES,
                 JsonUtils.listTypeOf(Category.class).getType(),
-                () -> {
-                    List<Category> list = HttpRequest.GET(PREFIX + "/v2/tag/category")
-                            .getJson(new TypeToken<List<Category>>() {
-                            }.getType());
-                    return list;
-                });
+                () -> getJsonWithMirrors(PREFIX + "/v2/tag/category",
+                        new TypeToken<List<Category>>() {
+                        }.getType()));
         return categories.stream().filter(category -> category.projectType().equals(projectType)).collect(Collectors.toList());
     }
 
