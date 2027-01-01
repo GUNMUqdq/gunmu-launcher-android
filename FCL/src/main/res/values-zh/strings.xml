@@ -1866,6 +1866,7 @@
     <string name="flow_eta_hours">%1$d 小时 %2$d 分</string>
     <string name="flow_eta_minutes">%1$d 分 %2$d 秒</string>
     <string name="flow_eta_seconds">%1$d 秒</string>
+    <string name="download_eta_estimating">预计剩余时间估算中…</string>
 
     <!-- 棍木启动器 1.8.0：视觉风格 -->
     <string name="style_title">视觉风格</string>

@@ -174,7 +174,7 @@ public class InstallerListPage extends FCLPage implements ManageUI.VersionLoadab
                 });
             }
         });
-        TaskDialog dialog = new TaskDialog(getContext(), TaskCancellationAction.NORMAL);
+        TaskDialog dialog = new TaskDialog(getContext(), TaskCancellationAction.NORMAL, true);
         dialog.setTitle(getContext().getString(R.string.install_installer_install_offline));
         dialog.setExecutor(executor);
         dialog.show();
@@ -221,7 +221,7 @@ public class InstallerListPage extends FCLPage implements ManageUI.VersionLoadab
 
         Task<?> task = ret.thenComposeAsync(profile.getRepository()::saveAsync).thenComposeAsync(profile.getRepository().refreshVersionsAsync()).withStagesHint(stages);
 
-        TaskDialog pane = new TaskDialog(getContext(), new TaskCancellationAction(AppCompatDialog::dismiss));
+        TaskDialog pane = new TaskDialog(getContext(), new TaskCancellationAction(AppCompatDialog::dismiss), true);
 
         pane.setTitle(getContext().getString(R.string.install_change_version));
 

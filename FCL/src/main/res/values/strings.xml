@@ -2019,6 +2019,7 @@
     <string name="flow_eta_hours">%1$d h %2$d min</string>
     <string name="flow_eta_minutes">%1$d min %2$d sec</string>
     <string name="flow_eta_seconds">%1$d sec</string>
+    <string name="download_eta_estimating">Estimating remaining time…</string>
 
     <!-- GunMu Launcher 1.8.0: visual styles -->
     <string name="style_title">Visual Style</string>

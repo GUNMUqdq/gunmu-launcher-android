@@ -206,7 +206,7 @@ class ModpackImportActivity : FCLActivity() {
             } else {
                 ModpackInstaller.getModpackInstallTask(this, profile, file, modpack!!, name)
             }
-            val pane = TaskDialog(this, TaskCancellationAction { dlg -> dlg.dismiss() })
+            val pane = TaskDialog(this, TaskCancellationAction { dlg -> dlg.dismiss() }, true)
             pane.setTitle(getString(R.string.modpack_import_installing))
             Schedulers.androidUIThread().execute {
                 val executor = task.executor(object : TaskListener() {

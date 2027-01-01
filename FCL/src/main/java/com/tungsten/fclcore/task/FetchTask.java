@@ -102,6 +102,7 @@ public abstract class FetchTask<T> extends Task<T> {
     @Override
     public void execute() throws Exception {
         DownloadStats.beginTask(getName());
+        DownloadStats.registerFetch(this);
         try {
         Exception exception = null;
         URL failedURL = null;
@@ -322,6 +323,7 @@ public abstract class FetchTask<T> extends Task<T> {
             throw new DownloadException(failedURL, exception);
         }
         } finally {
+            DownloadStats.unregisterFetch(this);
             DownloadStats.endTask();
         }
     }

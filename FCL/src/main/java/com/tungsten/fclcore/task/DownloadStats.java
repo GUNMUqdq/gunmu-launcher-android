@@ -1,5 +1,8 @@
 package com.tungsten.fclcore.task;
 
+import java.util.ArrayDeque;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
@@ -87,4 +90,68 @@ public final class DownloadStats {
     public static long getConnectStartMs() { return connectStartMs; }
     public static long getLastByteMs() { return lastByteMs; }
     public static String getLastError() { return lastError; }
+
+    // ===== 实时速度 / 剩余字节 / 预计剩余时间（所有下载共用） =====
+    private static final Set<FetchTask> activeFetches = ConcurrentHashMap.newKeySet();
+    private static final ArrayDeque<long[]> speedSamples = new ArrayDeque<>();
+    private static long lastSampleMs = 0L;
+
+    public static void registerFetch(FetchTask fetch) {
+        if (fetch != null) activeFetches.add(fetch);
+    }
+
+    public static void unregisterFetch(FetchTask fetch) {
+        if (fetch != null) activeFetches.remove(fetch);
+    }
+
+    /** 当前所有已知文件大小的在途下载剩余字节总和（未知大小的不计入，结果只作估算） */
+    public static long getRemainingBytes() {
+        long sum = 0L;
+        for (FetchTask f : activeFetches) {
+            long total = f.getTotalBytes();
+            if (total > 0L) {
+                long rem = total - f.getDownloadedBytes();
+                if (rem > 0L) sum += rem;
+            }
+        }
+        return sum;
+    }
+
+    /** 最近 5 秒滑动窗口的平均下载速度（字节/秒）；无样本时返回 0 */
+    public static synchronized double getSpeedBps() {
+        long now = System.currentTimeMillis();
+        long bytes = totalBytes.get();
+        if (now - lastSampleMs >= 200L || speedSamples.isEmpty()) {
+            speedSamples.addLast(new long[]{now, bytes});
+            lastSampleMs = now;
+        }
+        while (!speedSamples.isEmpty() && now - speedSamples.peekFirst()[0] > 5000L) {
+            speedSamples.pollFirst();
+        }
+        if (speedSamples.size() < 2) return 0.0;
+        long[] first = speedSamples.peekFirst();
+        long[] last = speedSamples.peekLast();
+        double dt = (last[0] - first[0]) / 1000.0;
+        if (dt <= 0.1) return 0.0;
+        long delta = last[1] - first[1];
+        return delta > 0 ? delta / dt : 0.0;
+    }
+
+    /**
+     * 估算全局预计剩余秒数：剩余字节 / 平滑速度。
+     * 返回 -1 表示当前速度或大小未知、仍在估算。
+     */
+    public static long estimateEtaSeconds() {
+        double bps = getSpeedBps();
+        long remaining = getRemainingBytes();
+        if (bps < 512.0 || remaining <= 0L) return -1L;
+        long eta = (long) Math.ceil(remaining / bps);
+        return eta > 86400L ? -1L : eta;
+    }
+
+    /** 会话切换/重置时清空速度窗口 */
+    public static synchronized void resetSpeedWindow() {
+        speedSamples.clear();
+        lastSampleMs = 0L;
+    }
 }

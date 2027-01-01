@@ -1,6 +1,8 @@
 package com.mio.ui.view
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import android.util.AttributeSet
 import android.view.LayoutInflater
 import android.view.View
@@ -10,10 +12,9 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.mio.download.DownloadTaskInfo
 import com.tungsten.fcl.databinding.ViewDownloadPanelBinding
-import com.tungsten.fclcore.task.FetchTask
-import com.tungsten.fclcore.task.Schedulers
+import com.tungsten.fcl.util.DownloadEta
+import com.tungsten.fclcore.task.DownloadStats
 import com.tungsten.fcllibrary.util.ConvertUtils
-import java.util.function.Consumer
 
 /** 右菜单列内的下载管理内容视图：标题/速度/任务列表；列内容的展开收起动画由持有方（MainActivity）编排 */
 class DownloadSlidePanel @JvmOverloads constructor(
@@ -29,10 +30,15 @@ class DownloadSlidePanel @JvmOverloads constructor(
     /** ✕ 点击请求收起（由持有方决定是否/如何收起面板） */
     var onCloseRequest: (() -> Unit)? = null
 
-    /** 全局速度事件处理：weak 注册要求调用方持有强引用，否则监听器会被 GC 回收失效 */
-    private val speedHandler = Consumer { event: FetchTask.SpeedEvent ->
-        Schedulers.androidUIThread().execute {
-            speedText.string = if (event.speed > 0) formatBytes(event.speed.toLong()) + "/s" else ""
+    private val handler = Handler(Looper.getMainLooper())
+    private val speedRunnable = object : Runnable {
+        override fun run() {
+            if (!isAttachedToWindow) return
+            val bps = DownloadStats.getSpeedBps()
+            val speedStr = if (bps > 0) DownloadEta.formatSpeed(bps) else ""
+            val etaStr = DownloadEta.globalEtaText(context)
+            speedText.string = if (speedStr.isEmpty()) etaStr else "$speedStr · $etaStr"
+            handler.postDelayed(this, 1000L)
         }
     }
     private val adapter = DownloadListAdapter()
@@ -54,10 +60,17 @@ class DownloadSlidePanel @JvmOverloads constructor(
         })
         list.adapter = adapter
         closeButton.setOnClickListener { onCloseRequest?.invoke() }
-        // 全局下载速度（每秒聚合一次），仅面板可见时展示
-        FetchTask.speedEvent
-            .channel(FetchTask.SpeedEvent::class.java)
-            .registerWeak(speedHandler)
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        handler.removeCallbacks(speedRunnable)
+        handler.post(speedRunnable)
+    }
+
+    override fun onDetachedFromWindow() {
+        handler.removeCallbacks(speedRunnable)
+        super.onDetachedFromWindow()
     }
 
     fun updateTasks(tasks: List<DownloadTaskInfo>) {

@@ -2,6 +2,8 @@ package com.mio.ui.view
 
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
+import android.os.Handler
+import android.os.Looper
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -13,6 +15,7 @@ import com.mio.download.DownloadManager
 import com.mio.download.DownloadTaskInfo
 import com.tungsten.fcl.R
 import com.tungsten.fcl.databinding.ItemDownloadTaskBinding
+import com.tungsten.fcl.util.DownloadEta
 import com.tungsten.fclcore.fakefx.beans.value.ChangeListener
 import com.tungsten.fclcore.task.FileDownloadTask
 import com.tungsten.fclcore.task.Task
@@ -50,9 +53,52 @@ class DownloadListAdapter : ListAdapter<DownloadTaskInfo, DownloadListAdapter.Vi
         private val percent = binding.percent
         private val progress = binding.progress
         private val state = binding.state
+        private val eta = binding.eta
         private val cancel = binding.cancel
 
         private var current: DownloadTaskInfo? = null
+        private val etaHandler = Handler(Looper.getMainLooper())
+        private var lastBytes = 0L
+        private var lastSampleMs = 0L
+        private var startMs = 0L
+        private var smoothedSpeed = 0.0
+        private val etaRunnable = object : Runnable {
+            override fun run() {
+                val info = current ?: return
+                if (info.ready) {
+                    eta.visibilityValue = false
+                    return
+                }
+                updateEta(info)
+                etaHandler.postDelayed(this, 1000L)
+            }
+        }
+
+        private fun updateEta(info: DownloadTaskInfo) {
+            val ctx = itemView.context
+            val task = info.task
+            val now = System.currentTimeMillis()
+            if (task is FileDownloadTask && task.totalBytes > 0) {
+                val downloaded = task.downloadedBytes
+                val dt = (now - lastSampleMs) / 1000.0
+                if (dt >= 0.3) {
+                    val inst = ((downloaded - lastBytes).coerceAtLeast(0L)) / dt
+                    smoothedSpeed = if (smoothedSpeed <= 0.0) inst else smoothedSpeed * 0.5 + inst * 0.5
+                    lastBytes = downloaded
+                    lastSampleMs = now
+                }
+                val remaining = task.totalBytes - downloaded
+                val etaSec = if (smoothedSpeed >= 512.0 && remaining > 0) (remaining / smoothedSpeed).toLong() else -1L
+                eta.string = DownloadEta.etaText(ctx, etaSec)
+                eta.visibilityValue = true
+            } else {
+                val p = task.progressProperty().get()
+                val elapsed = (now - startMs) / 1000.0
+                val etaSec = if (p > 0.03 && p < 0.98 && elapsed > 2.0) ((elapsed * (1.0 - p) / p).toLong()) else -1L
+                eta.string = DownloadEta.etaText(ctx, etaSec)
+                eta.visibilityValue = true
+            }
+        }
         private val progressListener = ChangeListener<Number> { _, _, newValue ->
             val value = newValue.toDouble()
             // 进度条仅作视觉展示，准确进度以文字为准
@@ -101,10 +147,18 @@ class DownloadListAdapter : ListAdapter<DownloadTaskInfo, DownloadListAdapter.Vi
             }
             info.task.progressProperty().addListener(progressListener)
             info.task.messageProperty().addListener(messageListener)
+            lastBytes = (info.task as? FileDownloadTask)?.downloadedBytes ?: 0L
+            lastSampleMs = System.currentTimeMillis()
+            startMs = lastSampleMs
+            smoothedSpeed = 0.0
+            updateEta(info)
+            etaHandler.removeCallbacks(etaRunnable)
+            if (!ready) etaHandler.postDelayed(etaRunnable, 1000L)
         }
 
         /** 条目被复用前移除旧任务监听，防止更新被回收的视图 */
         private fun unbind() {
+            etaHandler.removeCallbacks(etaRunnable)
             current?.task?.progressProperty()?.removeListener(progressListener)
             current?.task?.messageProperty()?.removeListener(messageListener)
             current = null

@@ -2,16 +2,30 @@ package com.tungsten.fcl.ui;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
+import android.media.MediaPlayer;
+import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.View;
+import android.view.Window;
+import android.view.WindowManager;
 import android.widget.ListView;
+import android.widget.ProgressBar;
 import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.VideoView;
 
 import androidx.annotation.NonNull;
 
 import com.tungsten.fcl.R;
+import com.tungsten.fcl.util.AuthorConfig;
+import com.tungsten.fcl.util.DownloadEta;
 import com.tungsten.fcl.util.TaskCancellationAction;
 import com.tungsten.fclcore.fakefx.beans.property.StringProperty;
 import com.tungsten.fclcore.fakefx.beans.value.ChangeListener;
+import com.tungsten.fclcore.task.DownloadStats;
 import com.tungsten.fclcore.task.FileDownloadTask;
 import com.tungsten.fclcore.task.Schedulers;
 import com.tungsten.fclcore.task.Task;
@@ -25,6 +39,7 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
@@ -33,15 +48,29 @@ public class TaskDialog extends FCLDialog implements View.OnClickListener {
 
     private FCLTextView titleView;
     private FCLTextView speedView;
-    private FCLButton cancelButton;
+    private FCLTextView etaView;
+    private View cancelButton;
     private ScrollView logScroll;
     private FCLTextView logView;
+
+    private final boolean splashTemplate;
+    private TextView percentView;
+    private ProgressBar percentBar;
+    private VideoView videoView;
+    private MediaPlayer splashPlayer;
+
+    private final Handler etaHandler = new Handler(Looper.getMainLooper());
+    private Runnable etaRunnable;
+    private final Map<Task<?>, Double> activeProgress = new HashMap<>();
+    private final Map<Task<?>, ChangeListener<Number>> progressListeners = new HashMap<>();
+    private float displayedPercent = 0f;
 
     private final Map<Task<?>, ChangeListener<String>> messageListeners = new HashMap<>();
 
     private TaskExecutor executor;
     private TaskListener autoCloseListener;
     private TaskListener messageUpdateListener;
+    private TaskListener progressTrackListener;
     private TaskCancellationAction onCancel;
     private final Consumer<FileDownloadTask.SpeedEvent> speedEventHandler;
 
@@ -51,18 +80,39 @@ public class TaskDialog extends FCLDialog implements View.OnClickListener {
     private TaskListPane taskListPane;
     private ListView taskListView;
 
-    @SuppressLint("DefaultLocale")
     public TaskDialog(@NonNull Context context, @NotNull TaskCancellationAction cancel) {
+        this(context, cancel, false);
+    }
+
+    /**
+     * @param splashTemplate true 时使用与进入启动器一致的加载模板（全屏视频背景 + 品牌栏 + 大百分比 + 底部进度条），
+     *                       用于下载游戏/整合包；模组下载仍传 false 使用经典紧凑弹窗。
+     */
+    @SuppressLint("DefaultLocale")
+    public TaskDialog(@NonNull Context context, @NotNull TaskCancellationAction cancel, boolean splashTemplate) {
         super(context);
-        setContentView(R.layout.dialog_task);
+        this.splashTemplate = splashTemplate;
+        setContentView(splashTemplate ? R.layout.dialog_task_splash : R.layout.dialog_task);
         setCancelable(false);
 
         titleView = findViewById(R.id.title);
         taskListView = findViewById(R.id.list);
         speedView = findViewById(R.id.speed);
+        etaView = findViewById(R.id.eta);
         cancelButton = findViewById(R.id.cancel);
         logScroll = findViewById(R.id.logScroll);
         logView = findViewById(R.id.logView);
+
+        if (splashTemplate) {
+            percentView = findViewById(R.id.splash_percent);
+            percentBar = findViewById(R.id.splash_bar);
+            videoView = findViewById(R.id.splash_video);
+            TextView brandTitle = findViewById(R.id.splash_brand_title);
+            TextView brandSub = findViewById(R.id.splash_brand_subtitle);
+            if (brandTitle != null) brandTitle.setText(AuthorConfig.title(context));
+            if (brandSub != null) brandSub.setText(AuthorConfig.subtitle(context));
+            setupSplashVideo();
+        }
 
         setCancel(cancel);
 
@@ -71,11 +121,19 @@ public class TaskDialog extends FCLDialog implements View.OnClickListener {
         // 对话框关闭时解除所有外部持有（executor 的任务监听、任务消息监听、任务列表 View 树），
         // 避免任务完成后整棵 View 树随页面持有的 executor 泄漏
         setOnDismissListener(dialog -> {
+            etaHandler.removeCallbacksAndMessages(null);
+            releaseSplashPlayer();
             messageListeners.forEach((task, listener) -> task.messageProperty().removeListener(listener));
             messageListeners.clear();
+            Schedulers.androidUIThread().execute(() -> {
+                progressListeners.forEach((task, listener) -> task.progressProperty().removeListener(listener));
+                progressListeners.clear();
+                activeProgress.clear();
+            });
             if (executor != null) {
                 if (autoCloseListener != null) executor.removeTaskListener(autoCloseListener);
                 if (messageUpdateListener != null) executor.removeTaskListener(messageUpdateListener);
+                if (progressTrackListener != null) executor.removeTaskListener(progressTrackListener);
             }
             if (taskListPane != null) taskListPane.release();
         });
@@ -100,6 +158,141 @@ public class TaskDialog extends FCLDialog implements View.OnClickListener {
         FileDownloadTask.speedEvent.channel(FileDownloadTask.SpeedEvent.class).registerWeak(speedEventHandler);
     }
 
+    @Override
+    public void show() {
+        super.show();
+        if (splashTemplate) {
+            Window w = getWindow();
+            if (w != null) {
+                w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+                w.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+                w.setDimAmount(0f);
+                WindowManager.LayoutParams lp = w.getAttributes();
+                lp.width = WindowManager.LayoutParams.MATCH_PARENT;
+                lp.height = WindowManager.LayoutParams.MATCH_PARENT;
+                w.setAttributes(lp);
+                android.view.View content = w.getDecorView().findViewById(android.R.id.content);
+                if (content != null && content.getLayoutParams() != null) {
+                    content.getLayoutParams().width = android.view.ViewGroup.LayoutParams.MATCH_PARENT;
+                    content.getLayoutParams().height = android.view.ViewGroup.LayoutParams.MATCH_PARENT;
+                    content.setLayoutParams(content.getLayoutParams());
+                }
+            }
+        }
+        // 每 500ms 刷新一次实时速度与预计剩余时间；对话框关闭后自动停止
+        if (etaRunnable == null) {
+            etaRunnable = new Runnable() {
+                @Override
+                public void run() {
+                    if (!isShowing()) return;
+                    updateSpeedAndEta();
+                    etaHandler.postDelayed(this, 500L);
+                }
+            };
+        }
+        etaHandler.removeCallbacks(etaRunnable);
+        etaHandler.post(etaRunnable);
+    }
+
+    private void updateSpeedAndEta() {
+        double bps = DownloadStats.getSpeedBps();
+        if (etaView != null) {
+            etaView.setText(DownloadEta.globalEtaText(getContext()));
+        }
+        if (splashTemplate && speedView != null) {
+            String statusTitle = getTitle();
+            String file = DownloadStats.getCurrentFileName();
+            if (bps > 0) {
+                speedView.setText(DownloadEta.formatSpeed(bps));
+            }
+            if (statusTitle == null || statusTitle.trim().isEmpty()) {
+                titleView.setText(file == null || file.isEmpty() ? getContext().getString(R.string.flow_status_downloading) : file);
+            }
+        }
+    }
+
+    private void setupSplashVideo() {
+        try {
+            videoView.setVideoURI(Uri.parse("android.resource://" + getContext().getPackageName() + "/" + R.raw.gunmu_default_wallpaper));
+            videoView.setOnPreparedListener(mp -> {
+                splashPlayer = mp;
+                mp.setLooping(true);
+                mp.setVolume(0f, 0f);
+                fitSplashVideo(mp.getVideoWidth(), mp.getVideoHeight());
+                try {
+                    mp.start();
+                } catch (IllegalStateException ignored) {
+                }
+            });
+            videoView.setOnErrorListener((mp, what, extra) -> true);
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void fitSplashVideo(int vw, int vh) {
+        if (vw <= 0 || vh <= 0) return;
+        android.util.DisplayMetrics dm = getContext().getResources().getDisplayMetrics();
+        float scale = Math.max(dm.widthPixels / (float) vw, dm.heightPixels / (float) vh);
+        android.view.ViewGroup.LayoutParams lp = videoView.getLayoutParams();
+        lp.width = (int) (vw * scale);
+        lp.height = (int) (vh * scale);
+        videoView.setLayoutParams(lp);
+        videoView.setX((dm.widthPixels - lp.width) / 2f);
+        videoView.setY((dm.heightPixels - lp.height) / 2f);
+    }
+
+    private void releaseSplashPlayer() {
+        try {
+            if (splashPlayer != null) {
+                splashPlayer.release();
+                splashPlayer = null;
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    /** 跟踪任务进度用于全屏模板大百分比显示（平滑平均在途任务进度） */
+    private void trackTaskProgress(Task<?> task) {
+        Schedulers.androidUIThread().execute(() -> {
+            if (!isShowing() || progressListeners.containsKey(task)) return;
+            ChangeListener<Number> listener = (obs, oldV, newV) -> {
+                activeProgress.put(task, newV.doubleValue());
+                refreshSplashPercent();
+            };
+            progressListeners.put(task, listener);
+            task.progressProperty().addListener(listener);
+            Double cur = task.progressProperty().get();
+            activeProgress.put(task, cur);
+            refreshSplashPercent();
+        });
+    }
+
+    private void untrackTaskProgress(Task<?> task) {
+        Schedulers.androidUIThread().execute(() -> {
+            ChangeListener<Number> listener = progressListeners.remove(task);
+            if (listener != null) task.progressProperty().removeListener(listener);
+            activeProgress.remove(task);
+            refreshSplashPercent();
+        });
+    }
+
+    private void refreshSplashPercent() {
+        if (!splashTemplate || percentView == null) return;
+        double sum = 0;
+        int count = 0;
+        for (Double v : activeProgress.values()) {
+            if (v != null && v >= 0) {
+                sum += v;
+                count++;
+            }
+        }
+        double target = count > 0 ? (sum / count) * 100.0 : displayedPercent;
+        displayedPercent = (float) Math.max(displayedPercent * 0.5 + target * 0.5, 0.0);
+        if (displayedPercent > 99.9) displayedPercent = 99.9f;
+        percentView.setText(String.format(Locale.US, "%.1f%%", displayedPercent));
+        if (percentBar != null) percentBar.setProgress((int) (displayedPercent * 10f));
+    }
+
     public void setExecutor(TaskExecutor executor) {
         setExecutor(executor, true);
     }
@@ -109,8 +302,10 @@ public class TaskDialog extends FCLDialog implements View.OnClickListener {
         if (this.executor != null) {
             if (autoCloseListener != null) this.executor.removeTaskListener(autoCloseListener);
             if (messageUpdateListener != null) this.executor.removeTaskListener(messageUpdateListener);
+            if (progressTrackListener != null) this.executor.removeTaskListener(progressTrackListener);
             autoCloseListener = null;
             messageUpdateListener = null;
+            progressTrackListener = null;
         }
         this.executor = executor;
 
@@ -152,6 +347,21 @@ public class TaskDialog extends FCLDialog implements View.OnClickListener {
                 }
             };
             executor.addTaskListener(messageUpdateListener);
+
+            if (splashTemplate) {
+                progressTrackListener = new TaskListener() {
+                    @Override
+                    public void onRunning(Task<?> task) {
+                        trackTaskProgress(task);
+                    }
+
+                    @Override
+                    public void onFinished(Task<?> task) {
+                        untrackTaskProgress(task);
+                    }
+                };
+                executor.addTaskListener(progressTrackListener);
+            }
 
             if (taskListPane != null && taskListPane.isDisplayOnly()) {
                 // 展示模式（如启动流程的阶段列表）：不重建列表，任务行转发至既有列表

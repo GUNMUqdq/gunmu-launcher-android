@@ -67,4 +67,19 @@
         app:layout_constraintTop_toBottomOf="@+id/percent"
         app:use_theme_color="true" />
 
+    <com.tungsten.fcllibrary.component.view.FCLTextView
+        android:id="@+id/eta"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="1dp"
+        android:ellipsize="end"
+        android:gravity="start"
+        android:singleLine="true"
+        android:textSize="10sp"
+        android:visibility="gone"
+        app:layout_constraintEnd_toEndOf="@id/progress"
+        app:layout_constraintStart_toStartOf="@id/progress"
+        app:layout_constraintTop_toBottomOf="@+id/state"
+        app:use_theme_color="true" />
+
 </androidx.constraintlayout.widget.ConstraintLayout>

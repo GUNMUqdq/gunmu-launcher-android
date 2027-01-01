@@ -82,7 +82,7 @@ public class ModpackSelectionPage extends FCLPage implements View.OnClickListene
                 URL url = new URL(urlString);
                 if (urlString.endsWith("server-manifest.json")) {
                     // if urlString ends with .json, we assume that the url is server-manifest.json
-                    TaskDialog taskDialog = new TaskDialog(getContext(), new TaskCancellationAction(AppCompatDialog::dismiss));
+                    TaskDialog taskDialog = new TaskDialog(getContext(), new TaskCancellationAction(AppCompatDialog::dismiss), true);
                     taskDialog.setTitle(getContext().getString(R.string.message_downloading));
                     TaskExecutor executor = new GetTask(url).whenComplete(Schedulers.androidUIThread(), (result, e) -> {
                         ServerModpackManifest manifest = JsonUtils.fromMaybeMalformedJson(result, ServerModpackManifest.class);
@@ -109,7 +109,7 @@ public class ModpackSelectionPage extends FCLPage implements View.OnClickListene
                     // since casually the url may not ends with ".zip"
                     Path modpack = Files.createTempFile("modpack", ".zip");
 
-                    TaskDialog taskDialog = new TaskDialog(getContext(), new TaskCancellationAction(AppCompatDialog::dismiss));
+                    TaskDialog taskDialog = new TaskDialog(getContext(), new TaskCancellationAction(AppCompatDialog::dismiss), true);
                     taskDialog.setTitle(getContext().getString(R.string.message_downloading));
                     TaskExecutor executor = new FileDownloadTask(com.tungsten.fclcore.mod.ModMirror.fileUrls(String.valueOf(url)), modpack.toFile(), null)
                             .whenComplete(Schedulers.androidUIThread(), e -> {
