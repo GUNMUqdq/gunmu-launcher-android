@@ -50,7 +50,7 @@ class DownloadFlowActivity : FCLActivity() {
         }
         findViewById<TextView>(R.id.flow_retry).setOnClickListener {
             findViewById<TextView>(R.id.flow_retry).visibility = View.GONE
-            if (!BackgroundGameDownload.requestDownload(this@DownloadFlowActivity, DEFAULT_VERSION)) {
+            if (!BackgroundGameDownload.retry(this@DownloadFlowActivity)) {
                 render(BackgroundGameDownload.current())
             }
         }
@@ -102,7 +102,11 @@ class DownloadFlowActivity : FCLActivity() {
                     getString(R.string.flow_status_downloading)
                 }
                 val d = GameDownloadProgress.formatBytes(snapshot.downloadedBytes)
-                bytesView.text = getString(R.string.flow_progress_no_total, d)
+                bytesView.text = getString(
+                    R.string.flow_bytes_speed,
+                    d,
+                    BackgroundGameDownload.formatSpeed(snapshot.speedBytesPerSec)
+                )
             }
 
             BackgroundGameDownload.State.SUCCESS -> {

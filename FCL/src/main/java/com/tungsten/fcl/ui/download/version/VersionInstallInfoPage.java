@@ -252,58 +252,48 @@ public class VersionInstallInfoPage extends FCLPage implements View.OnClickListe
             } else if (!FCLGameRepository.isValidVersionId(editText.getText().toString())) {
                 Toast.makeText(getContext(), getContext().getString(R.string.install_new_game_malformed), Toast.LENGTH_SHORT).show();
             } else {
-                GameBuilder builder = Profiles.getSelectedProfile().getDependency().gameBuilder();
+                final String versionName = editText.getText().toString();
+                final String targetGameVersion = gameVersion;
+                final Map<String, ComponentRemoteVersion> selectedComponents = new java.util.HashMap<>(map);
 
-                String name = editText.getText().toString();
-                builder.name(name);
-                builder.gameVersion(gameVersion);
-
-                for (Map.Entry<String, ComponentRemoteVersion> entry : map.entrySet()) {
-                    if (!LibraryAnalyzer.LibraryType.MINECRAFT.getPatchId().equals(entry.getKey())) {
-                        builder.version(entry.getValue());
-                    }
-                }
-
-                Task<Void> task = builder.buildAsync().whenComplete(any -> Profiles.getSelectedProfile().getRepository().refreshVersions())
-                        .thenRunAsync(Schedulers.androidUIThread(), () -> {
-                            Profile profile = Profiles.getSelectedProfile();
-                            profile.setSelectedVersion(name);
-                            if (!map.isEmpty()) {
-                                if (map.containsKey(LibraryAnalyzer.LibraryType.OPTIFINE.getPatchId()) && map.size() == 1) {
-                                    return;
-                                }
-                                new File(profile.getRepository().getRunDirectory(profile.getSelectedVersion()), "mods").mkdirs();
+                // 每次执行/重试都重新构建全新任务，避免已执行的 Task 实例不能复用
+                java.util.function.Supplier<Task<?>> taskFactory = new java.util.function.Supplier<Task<?>>() {
+                    @Override
+                    public Task<?> get() {
+                        GameBuilder builder = Profiles.getSelectedProfile().getDependency().gameBuilder();
+                        builder.name(versionName);
+                        builder.gameVersion(targetGameVersion);
+                        for (Map.Entry<String, ComponentRemoteVersion> entry : selectedComponents.entrySet()) {
+                            if (!LibraryAnalyzer.LibraryType.MINECRAFT.getPatchId().equals(entry.getKey())) {
+                                builder.version(entry.getValue());
                             }
-                        });
-
-                TaskDialog pane = new TaskDialog(getContext(), new TaskCancellationAction(AppCompatDialog::dismiss));
-                pane.setTitle(getContext().getString(R.string.install_new_game));
-                Schedulers.androidUIThread().execute(() -> {
-                    TaskExecutor executor = task.executor(new TaskListener() {
-                        @Override
-                        public void onStop(boolean success, TaskExecutor executor) {
-                            Schedulers.androidUIThread().execute(() -> {
-                                if (success) {
-                                    FCLAlertDialog.Builder builder1 = new FCLAlertDialog.Builder(getContext());
-                                    builder1.setAlertLevel(FCLAlertDialog.AlertLevel.INFO);
-                                    builder1.setCancelable(false);
-                                    builder1.setMessage(getContext().getString(R.string.install_success));
-                                    builder1.setNegativeButton(getContext().getString(com.tungsten.fcl.R.string.dialog_positive), () -> UIManager.getInstance().getDownloadUI().dismissCurrentTempPage());
-                                    builder1.create().show();
-                                } else {
-                                    if (executor.getException() == null)
-                                        return;
-                                    alertFailureMessage(getContext(), executor.getException(), () -> {
-                                    });
-                                }
-
-                            });
                         }
-                    });
-                    pane.setExecutor(executor);
-                    pane.show();
-                    executor.start();
-                });
+                        return builder.buildAsync().whenComplete(any -> Profiles.getSelectedProfile().getRepository().refreshVersions())
+                                .thenRunAsync(Schedulers.androidUIThread(), () -> {
+                                    Profile profile = Profiles.getSelectedProfile();
+                                    profile.setSelectedVersion(versionName);
+                                    if (!selectedComponents.isEmpty()) {
+                                        if (selectedComponents.containsKey(LibraryAnalyzer.LibraryType.OPTIFINE.getPatchId()) && selectedComponents.size() == 1) {
+                                            return;
+                                        }
+                                        new java.io.File(profile.getRepository().getRunDirectory(profile.getSelectedVersion()), "mods").mkdirs();
+                                    }
+                                });
+                    }
+                };
+
+                android.content.Context ctx = getContext();
+                boolean started = com.tungsten.fcl.util.BackgroundGameDownload.INSTANCE.startDownloadTask(
+                        ctx, taskFactory, versionName, versionName);
+                if (!started) {
+                    Toast.makeText(ctx, ctx.getString(R.string.bg_download_already), Toast.LENGTH_SHORT).show();
+                }
+                // 不弹旧版 TaskDialog，直接跳到视频加载页显示实时进度
+                android.content.Intent intent = new android.content.Intent(ctx, com.tungsten.fcl.activity.DownloadFlowActivity.class);
+                if (!(ctx instanceof android.app.Activity)) {
+                    intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+                }
+                ctx.startActivity(intent);
             }
         }
     }

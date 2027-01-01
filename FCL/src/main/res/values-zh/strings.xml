@@ -1810,4 +1810,5 @@
     <string name="game_list_retry">重新加载</string>
     <string name="game_list_reset_filter">重置筛选</string>
     <string name="flow_status_downloading_detail">正在下载：%1$s</string>
+    <string name="flow_bytes_speed">已下载 %1$s · %2$s</string>
 </resources>

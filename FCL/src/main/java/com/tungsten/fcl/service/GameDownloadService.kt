@@ -139,16 +139,7 @@ class GameDownloadService : Service() {
         )
         val snapshot = BackgroundGameDownload.current()
         val downloaded = com.tungsten.fcl.util.GameDownloadProgress.formatBytes(snapshot.downloadedBytes)
-        val text = if (snapshot.totalBytes > 0) {
-            getString(
-                R.string.flow_progress_with_total,
-                downloaded,
-                com.tungsten.fcl.util.GameDownloadProgress.formatBytes(snapshot.totalBytes),
-                snapshot.percent
-            )
-        } else {
-            getString(R.string.flow_progress_no_total, downloaded)
-        }
+        val text = getString(R.string.flow_progress_no_total, downloaded)
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.stat_sys_download)
             .setContentTitle(getString(R.string.bg_download_title, snapshot.versionId ?: ""))
@@ -156,7 +147,7 @@ class GameDownloadService : Service() {
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setOngoing(true)
             .setOnlyAlertOnce(true)
-            .setProgress(100, snapshot.percent.coerceIn(0, 100), snapshot.totalBytes <= 0)
+            .setProgress(100, snapshot.percent.coerceIn(0, 100), false)
             .addAction(0, getString(R.string.bg_download_action_cancel), cancelIntent)
             .build()
     }
