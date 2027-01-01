@@ -93,21 +93,16 @@ class DownloadFlowActivity : FCLActivity() {
         when (snapshot.state) {
             BackgroundGameDownload.State.RUNNING -> {
                 retry.visibility = View.GONE
-                val pct = if (snapshot.totalBytes > 0) {
-                    (snapshot.downloadedBytes * 100f / snapshot.totalBytes).coerceIn(0f, 99.9f)
-                } else 0f
-                percentView.text = String.format("%.1f%%", pct)
-                bar.progress = (pct * 10).toInt()
-                status.text = getString(R.string.flow_status_downloading)
-                val d = GameDownloadProgress.formatBytes(snapshot.downloadedBytes)
-                bytesView.text = if (snapshot.totalBytes > 0) {
-                    getString(
-                        R.string.flow_progress_with_total,
-                        d, GameDownloadProgress.formatBytes(snapshot.totalBytes), pct.toInt()
-                    )
+                val pct = snapshot.percentFloat.coerceIn(0f, 100f)
+                percentView.text = String.format(java.util.Locale.US, "%.1f%%", pct)
+                bar.progress = (pct * 10f).toInt().coerceIn(0, 1000)
+                status.text = if (!snapshot.detail.isNullOrBlank()) {
+                    getString(R.string.flow_status_downloading_detail, snapshot.detail)
                 } else {
-                    getString(R.string.flow_progress_no_total, d)
+                    getString(R.string.flow_status_downloading)
                 }
+                val d = GameDownloadProgress.formatBytes(snapshot.downloadedBytes)
+                bytesView.text = getString(R.string.flow_progress_no_total, d)
             }
 
             BackgroundGameDownload.State.SUCCESS -> {

@@ -12,13 +12,13 @@ object AuthorConfig {
     private const val PREFS = "gunmu_author"
     const val DEFAULT_CODE = "gunmu2027"
 
-    private const val DEFAULT_ANN_TITLE = "棍木启动器 v1.6.4 原版下载修复"
+    private const val DEFAULT_ANN_TITLE = "棍木启动器 v1.6.5 进度实时跳动修复"
     private const val DEFAULT_ANN_CONTENT =
-        "棍木启动器 v1.6.4：\n\n" +
-                "· 彻底移除主页无版本大卡片，不再遮挡画面、版本卡片和启动按钮\n" +
-                "· 无版本时点「启动」可直接进入原版下载页挑选版本\n" +
-                "· 修复「下载 → 游戏」原版版本列表空白问题，新增加载中/失败原因/重试提示\n" +
-                "· 修复下载页「游戏」标签选中文字看不清\n\n" +
+        "棍木启动器 v1.6.5：\n\n" +
+                "· 修复下载加载页百分比卡在 0.0%、进度条不动、字节数不刷新问题\n" +
+                "· 百分比改由任务框架实时下载进度驱动，只进不退，并显示正在下载的文件名\n" +
+                "· 彻底移除主页无版本大卡片；无版本点「启动」直接进原版下载页\n" +
+                "· 修复原版「下载 → 游戏」版本列表空白与加载/失败提示不可见\n\n" +
                 "由 棍木 (GunMu) 制作维护，基于 Fold Craft Launcher（GPL-3.0）。\n" +
                 "感谢使用，祝你玩得开心！"
 

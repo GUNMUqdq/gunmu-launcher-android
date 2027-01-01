@@ -29,7 +29,9 @@ object BackgroundGameDownload {
         val cancelled: Boolean = false,
         val downloadedBytes: Long = 0,
         val totalBytes: Long = 0,
-        val percent: Int = 0
+        val percent: Int = 0,
+        val percentFloat: Float = 0f,
+        val detail: String? = null
     )
 
     @Volatile
@@ -40,6 +42,15 @@ object BackgroundGameDownload {
 
     private val listeners = CopyOnWriteArrayList<(Snapshot) -> Unit>()
     private var sampler: java.util.concurrent.ScheduledExecutorService? = null
+
+    // 基于任务框架回调的真实进度统计（不再依赖版本 JSON 是否已落盘）
+    private val taskProgressMap = java.util.concurrent.ConcurrentHashMap<com.tungsten.fclcore.task.Task<*>, Double>()
+    private val progressListeners = java.util.concurrent.ConcurrentHashMap<com.tungsten.fclcore.task.Task<*>, com.tungsten.fclcore.fakefx.beans.value.ChangeListener<Number?>>()
+    private val messageListeners = java.util.concurrent.ConcurrentHashMap<com.tungsten.fclcore.task.Task<*>, com.tungsten.fclcore.fakefx.beans.value.ChangeListener<String?>>()
+    private val progressLock = Any()
+    @Volatile private var overallFraction: Double = 0.0
+    @Volatile private var currentDetail: String? = null
+    @Volatile private var lastPushTime = 0L
 
     fun current(): Snapshot = snapshot
 
@@ -56,8 +67,14 @@ object BackgroundGameDownload {
         notifyListeners()
     }
 
+    private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
+
     private fun notifyListeners() {
-        listeners.forEach { runCatching { it(snapshot) } }
+        val snap = snapshot
+        // 所有回调统一投递到主线程，避免后台采样线程直接改 UI 抛 CalledFromWrongThreadException 被吞
+        mainHandler.post {
+            listeners.forEach { runCatching { it(snap) } }
+        }
     }
 
     /**
@@ -92,13 +109,67 @@ object BackgroundGameDownload {
         builder.name(versionId)
         builder.gameVersion(versionId)
         val task = builder.buildAsync()
+        progressListeners.forEach { (t, l) -> runCatching { t.progressProperty().removeListener(l) } }
+        messageListeners.forEach { (t, l) -> runCatching { t.messageProperty().removeListener(l) } }
+        progressListeners.clear()
+        messageListeners.clear()
+        synchronized(progressLock) {
+            taskProgressMap.clear()
+            overallFraction = 0.0
+            currentDetail = null
+            lastPushTime = 0L
+        }
         val baseline = GameDownloadProgress.sizeOfDir(repo.getBaseDirectory())
-        snapshot = Snapshot(State.RUNNING, versionId, null)
+        snapshot = Snapshot(State.RUNNING, versionId, null, percentFloat = 0f)
         notifyListeners()
         GameDownloadService.ensureRunning(context)
         startSampling(repo, baseline)
         Schedulers.androidUIThread().execute {
             val ex = task.executor(object : TaskListener() {
+                override fun onRunning(t: com.tungsten.fclcore.task.Task<*>) {
+                    synchronized(progressLock) {
+                        if (!taskProgressMap.containsKey(t)) {
+                            taskProgressMap[t] = overallFraction
+                        }
+                    }
+                    recordDetail(t)
+                    pushTaskProgress(force = false)
+                }
+
+                override fun onFinished(t: com.tungsten.fclcore.task.Task<*>) {
+                    synchronized(progressLock) {
+                        taskProgressMap[t] = 1.0
+                    }
+                    progressListeners.remove(t)?.let { t.progressProperty().removeListener(it) }
+                    messageListeners.remove(t)?.let { t.messageProperty().removeListener(it) }
+                    pushTaskProgress(force = true)
+                }
+
+                override fun onReady(t: com.tungsten.fclcore.task.Task<*>) {
+                    synchronized(progressLock) {
+                        if (!taskProgressMap.containsKey(t)) {
+                            taskProgressMap[t] = overallFraction
+                        }
+                    }
+                    val pl = com.tungsten.fclcore.fakefx.beans.value.ChangeListener<Number?> { _, _, nv ->
+                        val pv = nv?.toDouble() ?: -1.0
+                        if (pv in 0.0..1.0) {
+                            synchronized(progressLock) {
+                                taskProgressMap[t] = pv
+                            }
+                            pushTaskProgress(force = false)
+                        }
+                    }
+                    val ml = com.tungsten.fclcore.fakefx.beans.value.ChangeListener<String?> { _, _, _ ->
+                        recordDetail(t)
+                        pushTaskProgress(force = false)
+                    }
+                    progressListeners[t] = pl
+                    messageListeners[t] = ml
+                    t.progressProperty().addListener(pl)
+                    t.messageProperty().addListener(ml)
+                }
+
                 override fun onStop(success: Boolean, finished: TaskExecutor) {
                     executor = null
                     stopSampling()
@@ -107,7 +178,7 @@ object BackgroundGameDownload {
                             Profiles.getSelectedProfile().repository.refreshVersions()
                             Profiles.getSelectedProfile().selectedVersion = versionId
                         }
-                        updateAndNotify { it.copy(state = State.SUCCESS, percent = 100) }
+                        updateAndNotify { it.copy(state = State.SUCCESS, percent = 100, percentFloat = 100f, detail = null) }
                     } else {
                         val err = finished.exception
                         val cancelled = finished.isCancelled ||
@@ -128,6 +199,48 @@ object BackgroundGameDownload {
         return true
     }
 
+    private fun currentFractionLocked(): Double {
+        synchronized(progressLock) {
+            if (taskProgressMap.isNotEmpty()) {
+                var sum = 0.0
+                for (v in taskProgressMap.values) sum += v
+                val avg = sum / taskProgressMap.size
+                // 只进不退：新任务加入或权重变化都不会让百分比回退
+                if (avg > overallFraction) overallFraction = minOf(avg, 0.99)
+            }
+            return overallFraction
+        }
+    }
+
+    private fun pushTaskProgress(force: Boolean) {
+        val now = System.currentTimeMillis()
+        if (!force && now - lastPushTime < 500L) return
+        lastPushTime = now
+        if (snapshot.state != State.RUNNING) return
+        val fraction = currentFractionLocked()
+        val percent = (fraction * 100).toInt().coerceIn(0, 99)
+        val pf = (fraction * 100).toFloat().coerceIn(0f, 99.9f)
+        updateAndNotify {
+            if (it.state == State.RUNNING) {
+                it.copy(percent = percent, percentFloat = pf, detail = currentDetail)
+            } else it
+        }
+    }
+
+    private fun recordDetail(t: com.tungsten.fclcore.task.Task<*>) {
+        try {
+            val msg = t.messageProperty().get()
+            val candidate = if (!msg.isNullOrBlank()) {
+                val clean = msg.substringBefore("?").substringAfterLast('/')
+                if (clean.length >= 4) clean else msg
+            } else null
+            if (!candidate.isNullOrBlank()) {
+                currentDetail = if (candidate.length > 48) candidate.substring(0, 48) + "…" else candidate
+            }
+        } catch (_: Exception) {
+        }
+    }
+
     private fun startSampling(repo: com.tungsten.fclcore.game.DefaultGameRepository, baseline: Long) {
         stopSampling()
         val pool = Executors.newSingleThreadScheduledExecutor()
@@ -135,14 +248,19 @@ object BackgroundGameDownload {
         pool.scheduleWithFixedDelay({
             try {
                 val downloaded = (GameDownloadProgress.sizeOfDir(repo.getBaseDirectory()) - baseline).coerceAtLeast(0)
-                var total = 0L
-                var percent = 0
                 val versionId = snapshot.versionId ?: return@scheduleWithFixedDelay
-                GameDownloadProgress.estimateVersionBytes(repo, versionId)?.let {
-                    total = it
-                    percent = ((downloaded * 100) / it).toInt().coerceIn(0, 99)
+                val total = GameDownloadProgress.estimateVersionBytes(repo, versionId) ?: 0L
+                val fraction = currentFractionLocked()
+                val percent = (fraction * 100).toInt().coerceIn(0, 99)
+                updateAndNotify {
+                    it.copy(
+                        downloadedBytes = downloaded,
+                        totalBytes = total,
+                        percent = percent,
+                        percentFloat = (fraction * 100).toFloat(),
+                        detail = currentDetail
+                    )
                 }
-                updateAndNotify { it.copy(downloadedBytes = downloaded, totalBytes = total, percent = percent) }
             } catch (_: Exception) {
                 // 采样失败不影响下载本身
             }

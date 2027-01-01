@@ -1809,4 +1809,5 @@
     <string name="game_list_no_match">没有符合当前筛选条件的版本</string>
     <string name="game_list_retry">重新加载</string>
     <string name="game_list_reset_filter">重置筛选</string>
+    <string name="flow_status_downloading_detail">正在下载：%1$s</string>
 </resources>
