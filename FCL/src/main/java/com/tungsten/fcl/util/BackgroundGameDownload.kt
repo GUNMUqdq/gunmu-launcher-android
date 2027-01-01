@@ -71,6 +71,48 @@ object BackgroundGameDownload {
     private var selectAfterVersion: String? = null
 
     private val mainHandler = Handler(Looper.getMainLooper())
+    private val totalNetworkBytes = java.util.concurrent.atomic.AtomicLong(0L)
+    @Volatile private var speedHandlerRegistered = false
+    private val speedEventHandler = java.util.function.Consumer<FetchTask.SpeedEvent> { ev ->
+        // 全局事件总线每秒回调一次，speed 即这一秒内所有下载连接实际传输的字节数
+        val bytesThisTick = ev.speed.toLong().coerceAtLeast(0L)
+        val total = totalNetworkBytes.addAndGet(bytesThisTick)
+        if (snapshot.state == State.RUNNING) {
+            val fraction = currentFractionLocked()
+            val percent = (fraction * 100).toInt().coerceIn(0, 99)
+            val pf = (fraction * 100).toFloat().coerceIn(0f, 99.9f)
+            val detail = currentDetail
+            updateAndNotify {
+                if (it.state == State.RUNNING) {
+                    it.copy(
+                        downloadedBytes = total,
+                        percent = percent,
+                        percentFloat = pf,
+                        detail = detail,
+                        speedBytesPerSec = bytesThisTick
+                    )
+                } else it
+            }
+        }
+    }
+
+    private fun registerSpeedHandler() {
+        if (!speedHandlerRegistered) {
+            runCatching {
+                FetchTask.speedEvent.channel(FetchTask.SpeedEvent::class.java).register(speedEventHandler)
+                speedHandlerRegistered = true
+            }
+        }
+    }
+
+    private fun unregisterSpeedHandler() {
+        if (speedHandlerRegistered) {
+            runCatching {
+                FetchTask.speedEvent.channel(FetchTask.SpeedEvent::class.java).unregister(speedEventHandler)
+            }
+            speedHandlerRegistered = false
+        }
+    }
 
     fun current(): Snapshot = snapshot
 
@@ -151,6 +193,8 @@ object BackgroundGameDownload {
     }
 
     private fun clearListenersAndMaps() {
+        unregisterSpeedHandler()
+        totalNetworkBytes.set(0L)
         progressListeners.forEach { (t, l) -> runCatching { t.progressProperty().removeListener(l) } }
         messageListeners.forEach { (t, l) -> runCatching { t.messageProperty().removeListener(l) } }
         progressListeners.clear()
@@ -172,6 +216,7 @@ object BackgroundGameDownload {
         snapshot = Snapshot(State.RUNNING, versionId, null, percentFloat = 0f)
         notifyListeners()
         GameDownloadService.ensureRunning(context)
+        registerSpeedHandler()
         startSampling()
         Schedulers.androidUIThread().execute {
             val ex = task.executor(object : TaskListener() {
@@ -214,6 +259,7 @@ object BackgroundGameDownload {
                 override fun onStop(success: Boolean, finished: TaskExecutor) {
                     executor = null
                     stopSampling()
+                    unregisterSpeedHandler()
                     clearAllTaskViewListenersOnly()
                     if (success) {
                         val toSelect = selectAfterVersion ?: versionId
@@ -221,7 +267,7 @@ object BackgroundGameDownload {
                             Profiles.getSelectedProfile().repository.refreshVersions()
                             Profiles.getSelectedProfile().selectedVersion = toSelect
                         }
-                        val total = downloadedBytesMap.values.sum().coerceAtLeast(snapshot.downloadedBytes)
+                        val total = totalNetworkBytes.get().coerceAtLeast(snapshot.downloadedBytes)
                         updateAndNotify {
                             it.copy(
                                 state = State.SUCCESS,
@@ -287,31 +333,16 @@ object BackgroundGameDownload {
         lastPushTime = now
         if (snapshot.state != State.RUNNING) return
 
-        val bytes = downloadedBytesMap.values.sum()
-        val dt = now - lastSpeedSampleTime
-        if (dt >= 400L) {
-            val delta = bytes - lastSpeedSampleBytes
-            if (lastSpeedSampleTime > 0L && delta >= 0L && dt > 0L) {
-                val instant = delta * 1000.0 / dt
-                smoothedSpeed = if (smoothedSpeed <= 0.0) instant else smoothedSpeed * 0.5 + instant * 0.5
-            }
-            lastSpeedSampleTime = now
-            lastSpeedSampleBytes = bytes
-        }
-
         val fraction = currentFractionLocked()
         val percent = (fraction * 100).toInt().coerceIn(0, 99)
         val pf = (fraction * 100).toFloat().coerceIn(0f, 99.9f)
-        val speed = smoothedSpeed.toLong().coerceAtLeast(0L)
         val detail = currentDetail
         updateAndNotify {
             if (it.state == State.RUNNING) {
                 it.copy(
-                    downloadedBytes = bytes,
                     percent = percent,
                     percentFloat = pf,
-                    detail = detail,
-                    speedBytesPerSec = speed
+                    detail = detail
                 )
             } else it
         }
@@ -355,8 +386,21 @@ object BackgroundGameDownload {
         sampler = null
     }
 
-    fun cancel() {
+    @JvmOverloads
+    fun cancel(context: Context? = null) {
         runCatching { executor?.cancel() }
+        executor = null
+        // 先停服务（注销其监听器），避免发出「下载失败/已取消」汇总通知残留
+        context?.let { ctx ->
+            runCatching { ctx.stopService(android.content.Intent(ctx, GameDownloadService::class.java)) }
+        }
+        stopSampling()
+        unregisterSpeedHandler()
+        if (snapshot.state == State.RUNNING) {
+            updateAndNotify {
+                it.copy(state = State.FAILED, message = null, cancelled = true, speedBytesPerSec = 0)
+            }
+        }
     }
 
     fun openDownloadFlow(activity: android.app.Activity) {

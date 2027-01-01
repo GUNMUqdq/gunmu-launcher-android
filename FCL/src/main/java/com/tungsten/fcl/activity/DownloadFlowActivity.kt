@@ -18,7 +18,7 @@ import com.tungsten.fcllibrary.component.FCLActivity
 /**
  * 棍木启动器 · 三角洲风格游戏下载加载页。
  * 点击「下载」后直接进入本页：全屏视频背景 + 左下状态与字节进度 + 右下大百分比 + 底部进度条。
- * 下载完成后自动进入游戏；右上角可「先不下载」直接进启动器（后台下载不会中断）。
+ * 下载完成后自动进入游戏；右上角「先不下载」会停止后台下载任务并返回启动器。
  */
 class DownloadFlowActivity : FCLActivity() {
 
@@ -46,6 +46,8 @@ class DownloadFlowActivity : FCLActivity() {
             applyMute()
         }
         findViewById<TextView>(R.id.flow_skip).setOnClickListener {
+            // 「先不下载」：停止后台下载任务并关闭下载前台服务，再返回启动器
+            BackgroundGameDownload.cancel(this)
             openMain(autoLaunch = false)
         }
         findViewById<TextView>(R.id.flow_retry).setOnClickListener {
@@ -56,8 +58,8 @@ class DownloadFlowActivity : FCLActivity() {
         }
 
         BackgroundGameDownload.addListener(listener)
-        if (BackgroundGameDownload.current().state != BackgroundGameDownload.State.RUNNING) {
-            // 进入即开始下载，不再有中间确认卡片
+        if (BackgroundGameDownload.current().state == BackgroundGameDownload.State.IDLE) {
+            // 首次进入自动开始下载；若已被用户取消或失败，则停留在当前状态由用户选择重试或离开，不自动重下
             BackgroundGameDownload.requestDownload(this, DEFAULT_VERSION)
         }
         render(BackgroundGameDownload.current())

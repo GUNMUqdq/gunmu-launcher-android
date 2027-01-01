@@ -12,13 +12,13 @@ object AuthorConfig {
     private const val PREFS = "gunmu_author"
     const val DEFAULT_CODE = "gunmu2027"
 
-    private const val DEFAULT_ANN_TITLE = "棍木启动器 v1.6.6 下载体验统一"
+    private const val DEFAULT_ANN_TITLE = "棍木启动器 v1.6.7 先不下载停止后台任务"
     private const val DEFAULT_ANN_CONTENT =
-        "棍木启动器 v1.6.6：\n\n" +
-                "· 原版「下载 → 游戏」点安装后不再弹旧版空白进度框，直接跳视频加载页显示实时进度\n" +
-                "· 支持原版页自选的 Forge / NeoForge 等加载器与自定义版本名安装\n" +
-                "· 修复视频加载页字节卡在 0.0 MB：改用下载任务实时字节统计，并新增实时下载速度与文件名显示\n" +
-                "· 下载失败重试会重新执行当前任务，下载完成自动启动该版本\n\n" +
+        "棍木启动器 v1.6.7：\n\n" +
+                "· 「先不下载」现在会真正停掉后台下载任务并关闭下载服务，不再后台偷跑\n" +
+                "· 取消后重新进入下载页不再自动重新开始下载，可手动选择重试或离开\n" +
+                "· 修复左下字节卡在 0.0 MB、速度显示 0 KB/s：接入全局网络传输统计，字节与速度实时准确显示\n" +
+                "· 原版「下载 → 游戏」点安装直接进入视频加载页看进度\n\n" +
                 "由 棍木 (GunMu) 制作维护，基于 Fold Craft Launcher（GPL-3.0）。\n" +
                 "感谢使用，祝你玩得开心！"
 
