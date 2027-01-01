@@ -463,6 +463,8 @@ class AiAssistantActivity : FCLActivity() {
 
         inner class Holder(val bubble: LinearLayout, val outer: FrameLayout) : RecyclerView.ViewHolder(bubble)
 
+        override fun getItemCount(): Int = items.size
+
         override fun getItemId(position: Int): Long = items[position].id
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
