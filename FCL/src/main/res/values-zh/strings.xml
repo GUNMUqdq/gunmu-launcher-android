@@ -1818,4 +1818,29 @@
     <string name="flow_eta_hours">%1$d 小时 %2$d 分</string>
     <string name="flow_eta_minutes">%1$d 分 %2$d 秒</string>
     <string name="flow_eta_seconds">%1$d 秒</string>
+
+    <!-- 棍木启动器 1.8.0：视觉风格 -->
+    <string name="style_title">视觉风格</string>
+    <string name="style_desc">切换整套界面配色与材质：墨木机能 / 朱砂东方 / 霓虹街机 / 液态玻璃</string>
+    <string name="style_ink">墨木机能</string>
+    <string name="style_ink_desc">炭墨硬边 + 苔绿细线，利落不花哨</string>
+    <string name="style_vermilion">朱砂东方</string>
+    <string name="style_vermilion_desc">暖墨留白 + 朱砂红，方正克制</string>
+    <string name="style_arcade">霓虹街机</string>
+    <string name="style_arcade_desc">深靛底 + 电光青，街机氛围</string>
+    <string name="style_glass">液态玻璃</string>
+    <string name="style_glass_desc">经典通透玻璃与橙色点缀</string>
+    <string name="style_applied">已切换风格</string>
+
+    <!-- 棍木启动器 1.8.0：极致性能优化 -->
+    <string name="turbo_title">极致性能优化</string>
+    <string name="turbo_desc">针对手机 GPU 转译层调优渲染缩放、画质、内存与 GC，自动备份，可一键还原</string>
+    <string name="turbo_turbo">极致流畅 · 优先帧率</string>
+    <string name="turbo_balanced">画质优先提帧 · 稳帧</string>
+    <string name="turbo_restore">一键还原原设置</string>
+    <string name="turbo_applied">已应用「%1$s」，下次启动游戏生效</string>
+    <string name="turbo_restored">已还原优化前的游戏设置</string>
+    <string name="turbo_no_version">请先选择或安装一个游戏版本</string>
+    <string name="turbo_detail_turbo">75% 渲染缩放 · 视距 6 · Fast 画质 · 关云/AO/平滑光照/粒子 · 60 FPS 上限 · G1GC + 2.5G 堆 · 持续性能模式</string>
+    <string name="turbo_detail_balanced">85% 渲染缩放 · 视距 8 · 保留光照与粒子 · 60 FPS 上限 · G1GC + 3G 堆 · 持续性能模式</string>
 </resources>

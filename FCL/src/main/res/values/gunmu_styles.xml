@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- 棍木启动器 · 视觉风格属性：由 4 套 Theme.GunMu.* 提供，全局 drawable 通过 ?attr/ 引用 -->
+    <declare-styleable name="GunMuVisualStyle">
+        <attr name="gunmuCardBg" format="color" />
+        <attr name="gunmuCardBgEnd" format="color" />
+        <attr name="gunmuMenuBg" format="color" />
+        <attr name="gunmuMenuBgEnd" format="color" />
+        <attr name="gunmuBtnBg" format="color" />
+        <attr name="gunmuStroke" format="color" />
+        <attr name="gunmuAccentStroke" format="color" />
+        <attr name="gunmuScrim" format="color" />
+        <attr name="gunmuRadius" format="dimension" />
+        <attr name="gunmuMenuRadius" format="dimension" />
+        <attr name="gunmuSmallRadius" format="dimension" />
+        <attr name="gunmuStrokeWidth" format="dimension" />
+    </declare-styleable>
+
+    <!-- 墨木机能：硬边炭墨 + 苔绿细线，去圆角玻璃、去通用橙 -->
+    <style name="Theme.GunMu.Ink" parent="Theme.FoldCraftLauncher">
+        <item name="gunmuCardBg">#F2111614</item>
+        <item name="gunmuCardBgEnd">#F20E1311</item>
+        <item name="gunmuMenuBg">#FA0B100E</item>
+        <item name="gunmuMenuBgEnd">#FA090D0B</item>
+        <item name="gunmuBtnBg">#E81B241D</item>
+        <item name="gunmuStroke">#38A6D978</item>
+        <item name="gunmuAccentStroke">#998BE04E</item>
+        <item name="gunmuScrim">#C0080C0B</item>
+        <item name="gunmuRadius">4dp</item>
+        <item name="gunmuMenuRadius">0dp</item>
+        <item name="gunmuSmallRadius">2dp</item>
+        <item name="gunmuStrokeWidth">1dp</item>
+    </style>
+
+    <!-- 朱砂东方：墨黑暖调 + 朱砂红，方正留白 -->
+    <style name="Theme.GunMu.Vermilion" parent="Theme.FoldCraftLauncher">
+        <item name="gunmuCardBg">#F5181715</item>
+        <item name="gunmuCardBgEnd">#F5141311</item>
+        <item name="gunmuMenuBg">#FC121110</item>
+        <item name="gunmuMenuBgEnd">#FC0F0E0D</item>
+        <item name="gunmuBtnBg">#E8241816</item>
+        <item name="gunmuStroke">#3AD9C7B8</item>
+        <item name="gunmuAccentStroke">#99D94332</item>
+        <item name="gunmuScrim">#C80D0B0A</item>
+        <item name="gunmuRadius">2dp</item>
+        <item name="gunmuMenuRadius">0dp</item>
+        <item name="gunmuSmallRadius">2dp</item>
+        <item name="gunmuStrokeWidth">1dp</item>
+    </style>
+
+    <!-- 霓虹街机：深靛底 + 电光青，8dp 切角 -->
+    <style name="Theme.GunMu.Arcade" parent="Theme.FoldCraftLauncher">
+        <item name="gunmuCardBg">#F3121030</item>
+        <item name="gunmuCardBgEnd">#F30E0C24</item>
+        <item name="gunmuMenuBg">#FA0C0A22</item>
+        <item name="gunmuMenuBgEnd">#FA090818</item>
+        <item name="gunmuBtnBg">#E81B1842</item>
+        <item name="gunmuStroke">#5533D9FF</item>
+        <item name="gunmuAccentStroke">#AA22E6F5</item>
+        <item name="gunmuScrim">#CC060518</item>
+        <item name="gunmuRadius">8dp</item>
+        <item name="gunmuMenuRadius">8dp</item>
+        <item name="gunmuSmallRadius">6dp</item>
+        <item name="gunmuStrokeWidth">1dp</item>
+    </style>
+
+    <!-- 液态玻璃：保留原棍木 1.6~1.7 的通透玻璃观感，可随时切回 -->
+    <style name="Theme.GunMu.Glass" parent="Theme.FoldCraftLauncher">
+        <item name="gunmuCardBg">#C4141620</item>
+        <item name="gunmuCardBgEnd">#960E1017</item>
+        <item name="gunmuMenuBg">#C4141620</item>
+        <item name="gunmuMenuBgEnd">#960E1017</item>
+        <item name="gunmuBtnBg">#CC1A1C26</item>
+        <item name="gunmuStroke">#3DFFFFFF</item>
+        <item name="gunmuAccentStroke">#66F07A2A</item>
+        <item name="gunmuScrim">#CC000000</item>
+        <item name="gunmuRadius">20dp</item>
+        <item name="gunmuMenuRadius">20dp</item>
+        <item name="gunmuSmallRadius">14dp</item>
+        <item name="gunmuStrokeWidth">1dp</item>
+    </style>
+</resources>

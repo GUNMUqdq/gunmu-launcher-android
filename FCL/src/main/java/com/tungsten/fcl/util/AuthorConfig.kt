@@ -12,15 +12,15 @@ object AuthorConfig {
     private const val PREFS = "gunmu_author"
     const val DEFAULT_CODE = "gunmu2027"
 
-    private const val DEFAULT_ANN_TITLE = "棍木启动器 v1.6.9 底层直连进度与镜像加速"
+    private const val DEFAULT_ANN_TITLE = "棍木启动器 1.8.0｜四套风格 + 极致性能"
     private const val DEFAULT_ANN_CONTENT =
-        "棍木启动器 v1.6.9：\n\n" +
-                "· 字节/速度直接埋在网络下载读写循环中统计，每 0.5 秒刷新一次，不受任务嵌套影响\n" +
-                "· 未出字节时明确显示「正在连接 域名（已等待 X 秒）」，不再干等显示 0 KB/s 猜原因\n" +
-                "· 默认下载源固定国内 BMCLAPI 镜像优先、官方源兜底，减少官方源高延迟与超时等待\n" +
-                "· 百分比按真实已下载字节占估算总量比例推进，只进不退\n\n" +
-                "由 棍木 (GunMu) 制作维护，基于 Fold Craft Launcher（GPL-3.0）。\n" +
-                "感谢使用，祝你玩得开心！"
+        "这版做了两件实在事：\n\n" +
+                "一、四套风格随便换：墨木机能、朱砂东方、霓虹街机，还有原来的液态玻璃。" +
+                "设置 → 视觉风格，选完立刻刷新。\n\n" +
+                "二、手机跑原版卡顿的话，设置 → 极致性能优化，选「极致流畅」或「画质优先提帧」。" +
+                "会先备份你原来的 options.txt，不满意一键还原。\n\n" +
+                "下载速度和剩余时间也又修了一轮，慢网速下不再乱跳。\n\n" +
+                "—— 棍木"
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -30,7 +30,7 @@ object AuthorConfig {
 
     @JvmStatic
     fun subtitle(ctx: Context): String =
-        prefs(ctx).getString("subtitle", null)?.takeIf { it.isNotBlank() } ?: "GUNMU LAUNCHER"
+        prefs(ctx).getString("subtitle", null)?.takeIf { it.isNotBlank() } ?: "棍木 · 为帧率而生"
 
     @JvmStatic
     fun version(ctx: Context): String =

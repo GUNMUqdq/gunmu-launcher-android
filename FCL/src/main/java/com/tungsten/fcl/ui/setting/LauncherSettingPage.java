@@ -35,6 +35,8 @@ import com.tungsten.fcl.activity.MusicActivity;
 import com.tungsten.fcl.activity.WallpaperActivity;
 import com.tungsten.fcl.util.AuthorConfig;
 import com.tungsten.fcl.util.GameTranslator;
+import com.tungsten.fcl.util.GunMuStyle;
+import com.tungsten.fcl.util.GunMuTurbo;
 import com.tungsten.fcl.util.OneClickConfig;
 import com.tungsten.fcl.util.PaletteDialog;
 import com.tungsten.fcl.databinding.PageSettingListBinding;
@@ -108,6 +110,12 @@ public class LauncherSettingPage extends FCLPage implements LauncherSettingAdapt
         switch (tag) {
             case OPEN_AUTHOR:
                 promptAuthorCode();
+                break;
+            case OPEN_STYLE:
+                GunMuStyle.showPicker(getContext());
+                break;
+            case OPEN_TURBO:
+                GunMuTurbo.show(getContext());
                 break;
             case OPEN_PALETTE:
                 PaletteDialog.show(getContext());

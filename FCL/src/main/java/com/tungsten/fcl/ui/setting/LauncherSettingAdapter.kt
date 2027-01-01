@@ -41,6 +41,8 @@ enum class LauncherSettingTag {
     OPEN_IMPORT_MODPACK,
     OPEN_AUTHOR,
     OPEN_PALETTE,
+    OPEN_STYLE,
+    OPEN_TURBO,
     SWITCH_PALETTE_PROMPT,
     OPEN_ONECLICK,
     OPEN_TRANSLATE,
@@ -160,6 +162,16 @@ class LauncherSettingAdapter(
                 { prefs.getBoolean("gunmu_palette_prompt", true) },
                 LauncherSettingTag.SWITCH_PALETTE_PROMPT,
                 R.string.settings_palette_prompt_desc,
+            ),
+            Row.ButtonRow(
+                R.string.style_title,
+                listOf(Triple(0, R.string.settings_open, LauncherSettingTag.OPEN_STYLE)),
+                R.string.style_desc,
+            ),
+            Row.ButtonRow(
+                R.string.turbo_title,
+                listOf(Triple(0, R.string.settings_open, LauncherSettingTag.OPEN_TURBO)),
+                R.string.turbo_desc,
             ),
             Row.ButtonRow(
                 R.string.settings_palette_open,

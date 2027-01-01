@@ -15,10 +15,35 @@
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowContentOverlay">@null</item>
         <item name="android:windowFullscreen">true</item>
+        <!-- 棍木视觉风格默认回退值（Theme.GunMu.* 会覆盖），避免任何布局在未套用风格时解析 ?attr 失败 -->
+        <item name="gunmuCardBg">#C4141620</item>
+        <item name="gunmuCardBgEnd">#960E1017</item>
+        <item name="gunmuMenuBg">#C4141620</item>
+        <item name="gunmuMenuBgEnd">#960E1017</item>
+        <item name="gunmuBtnBg">#CC1A1C26</item>
+        <item name="gunmuStroke">#3DFFFFFF</item>
+        <item name="gunmuAccentStroke">#66F07A2A</item>
+        <item name="gunmuScrim">#CC000000</item>
+        <item name="gunmuRadius">20dp</item>
+        <item name="gunmuMenuRadius">20dp</item>
+        <item name="gunmuSmallRadius">14dp</item>
+        <item name="gunmuStrokeWidth">1dp</item>
     </style>
 
     <style name="Theme.Splash" parent="@style/Theme.SplashScreen">
         <item name="postSplashScreenTheme">@style/Theme.FoldCraftLauncher</item>
+        <item name="gunmuCardBg">#C4141620</item>
+        <item name="gunmuCardBgEnd">#960E1017</item>
+        <item name="gunmuMenuBg">#C4141620</item>
+        <item name="gunmuMenuBgEnd">#960E1017</item>
+        <item name="gunmuBtnBg">#CC1A1C26</item>
+        <item name="gunmuStroke">#3DFFFFFF</item>
+        <item name="gunmuAccentStroke">#66F07A2A</item>
+        <item name="gunmuScrim">#CC000000</item>
+        <item name="gunmuRadius">20dp</item>
+        <item name="gunmuMenuRadius">20dp</item>
+        <item name="gunmuSmallRadius">14dp</item>
+        <item name="gunmuStrokeWidth">1dp</item>
         <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>
         <item name="windowSplashScreenAnimationDuration">200</item>
         <item name="windowSplashScreenBackground">@color/white</item>

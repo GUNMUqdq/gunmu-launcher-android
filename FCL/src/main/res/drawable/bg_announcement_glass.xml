@@ -1,12 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 棍木启动器：公告卡深色半透明玻璃 + 细橙描边 + 1px 高光，橙色只做点缀 -->
+<!-- 公告卡：跟随全局视觉风格 -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <gradient
         android:angle="270"
-        android:startColor="#D4141620"
-        android:centerColor="#C212141C"
-        android:endColor="#B011131A"
+        android:startColor="?attr/gunmuCardBg"
+        android:endColor="?attr/gunmuCardBgEnd"
         android:type="linear" />
-    <corners android:radius="20dp" />
-    <stroke android:width="1dp" android:color="#66F07A2A" />
+    <corners android:radius="?attr/gunmuRadius" />
+    <stroke android:width="?attr/gunmuStrokeWidth" android:color="?attr/gunmuAccentStroke" />
 </shape>

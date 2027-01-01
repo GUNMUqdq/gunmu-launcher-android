@@ -1971,4 +1971,29 @@
     <string name="flow_eta_hours">%1$d h %2$d min</string>
     <string name="flow_eta_minutes">%1$d min %2$d sec</string>
     <string name="flow_eta_seconds">%1$d sec</string>
+
+    <!-- GunMu Launcher 1.8.0: visual styles -->
+    <string name="style_title">Visual Style</string>
+    <string name="style_desc">Switch the whole interface palette and material: Ink / Vermilion / Arcade / Glass</string>
+    <string name="style_ink">Ink &amp; Moss</string>
+    <string name="style_ink_desc">Charcoal hard edges + moss hairlines, crisp and restrained</string>
+    <string name="style_vermilion">Vermilion Ink</string>
+    <string name="style_vermilion_desc">Warm ink whitespace + vermilion accents</string>
+    <string name="style_arcade">Neon Arcade</string>
+    <string name="style_arcade_desc">Deep indigo + electric cyan, arcade vibe</string>
+    <string name="style_glass">Liquid Glass</string>
+    <string name="style_glass_desc">Classic translucent glass with orange accents</string>
+    <string name="style_applied">Style applied</string>
+
+    <!-- GunMu Launcher 1.8.0: performance optimization -->
+    <string name="turbo_title">Extreme Performance</string>
+    <string name="turbo_desc">Tune render scale, graphics, memory and GC for mobile GL translation. Backup included, one-tap restore.</string>
+    <string name="turbo_turbo">Max FPS · performance first</string>
+    <string name="turbo_balanced">Balanced FPS · keep visuals</string>
+    <string name="turbo_restore">Restore original settings</string>
+    <string name="turbo_applied">Applied "%1$s", effective on next game launch</string>
+    <string name="turbo_restored">Original game settings restored</string>
+    <string name="turbo_no_version">Select or install a Minecraft version first</string>
+    <string name="turbo_detail_turbo">75% render scale · distance 6 · Fast · no clouds/AO/smooth lighting/particles · 60 FPS cap · G1GC + 2.5G heap · sustained performance</string>
+    <string name="turbo_detail_balanced">85% render scale · distance 8 · keep lighting &amp; particles · 60 FPS cap · G1GC + 3G heap · sustained performance</string>
 </resources>

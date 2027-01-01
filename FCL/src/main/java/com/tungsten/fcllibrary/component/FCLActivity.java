@@ -21,6 +21,7 @@ import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 
 import com.mio.util.DisplayUtil;
+import com.tungsten.fcl.util.GunMuStyle;
 import com.tungsten.fclauncher.utils.FCLPath;
 import com.tungsten.fcllibrary.browser.FileBrowserLauncher;
 import com.tungsten.fcllibrary.component.theme.ThemeEngine;
@@ -41,6 +42,10 @@ public class FCLActivity extends AppCompatActivity {
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         ThemeEngine.getInstance().setupThemeEngine(this);
+        // 棍木启动器：按用户选择的视觉风格设置主题（必须早于 super.onCreate / setContentView），
+        // 所有 ?attr/gunmu* 背景、描边与圆角随主题一次生效
+        setTheme(GunMuStyle.getThemeRes(this));
+        GunMuStyle.ensureInitialAccent(this);
         ThemeEngine.getInstance().applyFullscreen(getWindow(), ThemeEngine.getInstance().getTheme().isFullscreen());
         super.onCreate(savedInstanceState);
         applySavedNightMode();
