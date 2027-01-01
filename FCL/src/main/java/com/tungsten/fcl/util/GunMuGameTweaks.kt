@@ -28,7 +28,7 @@ object GunMuGameTweaks {
     private const val KEY_PERF_RESET_V184 = "perf_reset_v184"
     private const val KEY_BLOCK_PACK_CLEANED_V185 = "block_pack_cleaned_v185"
     private const val KEY_STEADY_MENU_V188 = "steady_menu_v188"
-    private const val KEY_STEADY_VIDEO_V188 = "steady_video_v188"
+    private const val KEY_STEADY_VIDEO_V1810 = "steady_video_v1810"
     private val LOG = Logging.LOG
 
     /** 面向手机低延迟稳帧的 G1GC 参数（Java 8 / Java 17 均兼容；堆大小由 -Xms/-Xmx 固定） */
@@ -77,21 +77,34 @@ object GunMuGameTweaks {
         return major > 1 || (major == 1 && minor >= 14)
     }
 
-    /** 低卡顿视频设置（不写 maxFps，maxFps 由菜单 fpsLimit 每次启动统一写入） */
+    /**
+     * 低卡顿视频设置（官方 Wiki「客户端选项文件格式」核实键名与取值范围）。
+     * 注意：之前误写的 graphics / clouds / entityDistance 不是官方键名，MC 会忽略；
+     * 官方键名是 graphicsMode(0=快速)、renderClouds(false)、entityDistanceScaling(0.5~5.0)，
+     * simulationDistance 合法最小值为 5（写 4 越界会回退默认 12）。
+     * 不写 maxFps，maxFps 由菜单 fpsLimit 每次启动统一写入。
+     */
     fun steadyVideoOptions(gameVersion: String, isTurbo: Boolean): Map<String, String> {
         return mapOf(
-            "renderDistance" to (if (isTurbo) "6" else "7"),
-            "simulationDistance" to (if (isTurbo) "4" else "5"),
+            "graphicsMode" to "0",
             "graphics" to "0",
             "fancyGraphics" to "false",
+            "renderClouds" to "false",
+            "renderDistance" to "6",
+            "simulationDistance" to "5",
+            "entityDistanceScaling" to "0.5",
+            "entityShadows" to "false",
             "ao" to (if (isModernVersion(gameVersion)) "false" else "0"),
             "particles" to "2",
             "mipmapLevels" to "0",
-            "clouds" to "false",
-            "entityDistance" to (if (isTurbo) "0.5" else "0.6"),
             "biomeBlendRadius" to "0",
+            "prioritizeChunkUpdates" to "0",
+            "inactivityFpsLimit" to "minimized",
             "enableVsync" to "false",
-            "useVbo" to "true"
+            "useVbo" to "true",
+            // 1.21.11+ 区块淡入与透视树叶开关（低版本不识别会忽略）
+            "chunkSectionFadeInTime" to "0.0",
+            "cutoutLeaves" to "false"
         )
     }
 
@@ -163,20 +176,20 @@ object GunMuGameTweaks {
     }
 
     /**
-     * 一次性把正确的低卡顿画质选项写入 options.txt（修复出厂 fancyGraphics 键名过时、entityDistance 倍率错误等）。
-     * 调用一次后不再强制覆盖，玩家后续在游戏内自行调整画质仍会保留（除菜单同步的 maxFps）。
+     * 一次性把正确的低卡顿画质选项写入 options.txt（v1.8.10 起改用官方 graphicsMode/renderClouds/entityDistanceScaling 键）。
+     * 调用一次后不再强制覆盖，玩家后续在游戏内自行调整画质仍会保留（除菜单同步的 maxFps 与 inactivityFpsLimit）。
      * 必须在常规 gameOption.save() 之后调用。
      */
     @JvmStatic
     fun applySteadyVideoOptionsOnce(context: Context, runDir: File, gameVersion: String) {
         runCatching {
             val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            if (prefs.getBoolean(KEY_STEADY_VIDEO_V188, false)) return
+            if (prefs.getBoolean(KEY_STEADY_VIDEO_V1810, false)) return
             val gameOption = GameOption(runDir.absolutePath)
             steadyVideoOptions(gameVersion, isTurbo = false).forEach { (k, v) -> gameOption.set(k, v) }
             gameOption.save()
-            prefs.edit().putBoolean(KEY_STEADY_VIDEO_V188, true).apply()
-            LOG.info("GunMuGameTweaks: applied v1.8.8 steady video options to $runDir")
+            prefs.edit().putBoolean(KEY_STEADY_VIDEO_V1810, true).apply()
+            LOG.info("GunMuGameTweaks: applied v1.8.10 official-key steady video options to $runDir")
         }.onFailure { LOG.log(Level.WARNING, "GunMuGameTweaks steady video options failed", it) }
     }
 

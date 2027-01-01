@@ -1629,6 +1629,9 @@
     <string name="settings_open">打开</string>
     <string name="music_settings_desc">打开内置音乐播放器（本地音乐、后台播放）</string>
     <string name="wallpaper_settings_desc">打开壁纸中心（内置壁纸、动态壁纸静音）</string>
+    <string name="menu_quick_actions">快捷功能</string>
+    <string name="menu_music_player">音乐播放器</string>
+    <string name="menu_quick_multiplayer">快捷联机</string>
     <string name="ai_assistant_title">AI 游戏助手</string>
     <string name="ai_assistant_settings_desc">填写 API 后帮你找整合包、写游戏指令、设计建筑并生成分层蓝图与建造指令</string>
     <string name="ai_back">返回</string>

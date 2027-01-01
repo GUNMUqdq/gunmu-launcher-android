@@ -37,7 +37,7 @@ enum class RightMenuCategory(@param:StringRes val titleRes: Int) {
 /** 右菜单功能项标签，交互回调按此分发 */
 enum class RightMenuTag {
     // 功能
-    LOCK_VIEW, HIDE_VIEW, SHOW_FPS, OPEN_MULTIPLAYER, OPEN_QUICK_INPUT, OPEN_SEND_KEY, FULLSCREEN, OPEN_AI_ASSISTANT,
+    LOCK_VIEW, HIDE_VIEW, SHOW_FPS, OPEN_MULTIPLAYER, OPEN_QUICK_INPUT, OPEN_SEND_KEY, FULLSCREEN, OPEN_AI_ASSISTANT, OPEN_MUSIC,
     SOFT_KEYBOARD_ADJUST, IME_MAGNIFIER_AUTO_SHOW,
     ITEM_BAR_WIDTH, ITEM_BAR_HEIGHT, WINDOW_SCALE, CURSOR_OFFSET,
 
@@ -164,6 +164,14 @@ class RightMenuAdapter(
                 RightMenuTag.SHOW_FPS,
                 longClick = true
             ),
+            if (!gameMenu.isSimulated) {
+                Row.ButtonRow(
+                    R.string.menu_music_player,
+                    listOf(R.string.terracotta_menu_open to RightMenuTag.OPEN_MUSIC)
+                )
+            } else {
+                null
+            },
             if (!gameMenu.isSimulated && multiplayerEnabled) {
                 Row.ButtonRow(
                     R.string.terracotta_menu,

@@ -383,8 +383,10 @@ class LauncherHelper(
         gameOption.set("preferredGraphicsBackend", setting.graphicsBackend)
         gameOption.set("startedCleanly", "true")
         gameOption.set("maxFps", GunMuGameTweaks.readFpsLimit().toString())
+        // 禁止 MC 默认 inactivityFpsLimit=afk（触屏跑图无键鼠输入 1 分钟会被误判挂机锁 30 帧、9 分钟降到 10 帧）
+        gameOption.set("inactivityFpsLimit", "minimized")
         gameOption.save()
-        // v1.8.8 稳帧画质一次性迁移（修正树叶透明叠加、ao/particles/entityDistance 错误键值，之后不覆盖用户自调画质）
+        // 稳帧画质一次性迁移（官方 graphicsMode/renderClouds/entityDistanceScaling 键，之后不覆盖用户自调画质）
         GunMuGameTweaks.applySteadyVideoOptionsOnce(context, runDir, gameVersion)
         // 一次性撤掉 v1.8.4 误加的方块材质包（内部会重读 options.txt 保存，须放在上面的 save() 之后）
         GunMuGameTweaks.cleanupHimBlockPackOnce(context, runDir)

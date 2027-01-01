@@ -18,6 +18,7 @@ import com.tungsten.fcllibrary.component.view.FCLTextView
 
 /** 左菜单条目标签，交互回调按此分发 */
 enum class LeftMenuTag {
+    OPEN_MUSIC, QUICK_MULTIPLAYER,
     EDIT_MODE, SHOW_BOUNDARY, CONTROLS_OPACITY, HIDE_ALL, AUTO_FIT, AUTO_FIT_DIST, SNAP_ADJACENT_ONLY,
     CURRENT_CONTROLLER,
     // 仅编辑模式显示
@@ -62,6 +63,13 @@ class LeftMenuAdapter(
         val controllers = Controllers.getControllers()
         val currentController = gameMenu.controller
         var rows = listOf(
+            Row.ButtonRow(
+                R.string.menu_quick_actions,
+                listOf(
+                    R.string.menu_music_player to LeftMenuTag.OPEN_MUSIC,
+                    R.string.menu_quick_multiplayer to LeftMenuTag.QUICK_MULTIPLAYER
+                )
+            ),
             Row.SpinnerRow(
                 R.string.menu_controls_current,
                 controllers.map { it.name },

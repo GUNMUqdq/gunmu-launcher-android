@@ -28,19 +28,22 @@ object GunMuTurbo {
     internal val JVM_ARGS: String
         get() = GunMuGameTweaks.STABLE_JVM_ARGS
 
-    /** 均衡档保留部分画面效果，但修正 entityDistance（倍率而非百分比）、particles（0=全开，2=最少）与 ao 键值 */
+    /** 均衡档：官方键名 graphicsMode/renderClouds/entityDistanceScaling，模拟距离保持合法最小值 5 */
     private fun balancedOptions(gameVersion: String): Map<String, String> {
         return mapOf(
-            "renderDistance" to "8",
+            "renderDistance" to "7",
             "simulationDistance" to "5",
-            "graphics" to "1",
-            "fancyGraphics" to "true",
-            "ao" to (if (GunMuGameTweaks.isModernVersion(gameVersion)) "true" else "1"),
-            "particles" to "1",
-            "mipmapLevels" to "1",
-            "clouds" to "false",
-            "entityDistance" to "0.8",
-            "biomeBlendRadius" to "1",
+            "graphicsMode" to "0",
+            "graphics" to "0",
+            "renderClouds" to "false",
+            "ao" to (if (GunMuGameTweaks.isModernVersion(gameVersion)) "false" else "0"),
+            "particles" to "2",
+            "mipmapLevels" to "0",
+            "entityDistanceScaling" to "0.6",
+            "entityShadows" to "false",
+            "biomeBlendRadius" to "0",
+            "prioritizeChunkUpdates" to "0",
+            "inactivityFpsLimit" to "minimized",
             "maxFps" to "120",
             "enableVsync" to "false",
             "useVbo" to "true"

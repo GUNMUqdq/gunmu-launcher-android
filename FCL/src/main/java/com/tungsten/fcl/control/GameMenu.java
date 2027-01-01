@@ -48,6 +48,7 @@ import com.tungsten.fcl.BuildConfig;
 import com.tungsten.fcl.R;
 import android.content.Intent;
 import com.tungsten.fcl.activity.AiAssistantActivity;
+import com.tungsten.fcl.terracotta.Terracotta;
 import com.tungsten.fcl.activity.JVMActivity;
 import com.tungsten.fcl.activity.JVMCrashActivity;
 import com.tungsten.fcl.control.data.ButtonStyles;
@@ -157,6 +158,7 @@ public class GameMenu implements MenuCallback, FCLBridgeCallback {
     private RecyclerView rightMenuList;
 
     private MultiplayerDialog multiplayerDialog;
+    private GameMusicDialog gameMusicDialog;
 
     private MenuView menuView;
 
@@ -1194,7 +1196,65 @@ public class GameMenu implements MenuCallback, FCLBridgeCallback {
                 dialog.show();
                 break;
             }
+            case OPEN_MUSIC: {
+                showGameMusicDialog();
+                break;
+            }
+            case QUICK_MULTIPLAYER: {
+                showQuickMultiplayer();
+                break;
+            }
         }
+    }
+
+    public void showGameMusicDialog() {
+        try {
+            if (gameMusicDialog == null) {
+                int width = (int) (AndroidUtilKt.getScreenWidth() * 0.56);
+                gameMusicDialog = new GameMusicDialog(getActivity(), width);
+            }
+            gameMusicDialog.show();
+        } catch (Exception e) {
+            Toast.makeText(getActivity(), "打开音乐播放器失败：" + e.getMessage(), Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    /** 快捷联机：首次弹一次联机合规提示并开启 Terracotta 入口，之后一键直达联机窗口 */
+    public void showQuickMultiplayer() {
+        try {
+            SharedPreferences sp = getActivity().getApplicationContext()
+                    .getSharedPreferences("third_party", android.content.Context.MODE_PRIVATE);
+            if (sp.getInt("terracotta_user_notice", 0) < Terracotta.getUserNoticeVersion()) {
+                new FCLAlertDialog.Builder(getActivity())
+                        .setAlertLevel(FCLAlertDialog.AlertLevel.INFO)
+                        .setTitle(getActivity().getString(R.string.terracotta_menu))
+                        .setMessage(getActivity().getString(R.string.terracotta_status_uninitialized_desc))
+                        .setPositiveButton(getActivity().getString(R.string.dialog_positive), () -> {
+                            sp.edit()
+                                    .putInt("terracotta_user_notice", Terracotta.getUserNoticeVersion())
+                                    .putBoolean("terracotta", true)
+                                    .apply();
+                            openMultiplayerDialogDirect();
+                        })
+                        .setNegativeButton(getActivity().getString(R.string.dialog_negative), null)
+                        .create()
+                        .show();
+            } else {
+                sp.edit().putBoolean("terracotta", true).apply();
+                openMultiplayerDialogDirect();
+            }
+        } catch (Exception e) {
+            Toast.makeText(getActivity(), "打开联机失败：" + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void openMultiplayerDialogDirect() {
+        if (multiplayerDialog == null) {
+            int width = (int) (AndroidUtilKt.getScreenWidth() * 0.7);
+            int height = (int) (AndroidUtilKt.getScreenHeight() * 0.9);
+            multiplayerDialog = new MultiplayerDialog(getActivity(), getActivity(), width, height);
+        }
+        multiplayerDialog.show();
     }
 
     private void handleLeftSwitchToggle(LeftMenuTag tag, boolean checked) {
@@ -1244,12 +1304,11 @@ public class GameMenu implements MenuCallback, FCLBridgeCallback {
     private void handleRightButtonClick(RightMenuTag tag) {
         switch (tag) {
             case OPEN_MULTIPLAYER: {
-                if (multiplayerDialog == null) {
-                    int width = (int) (AndroidUtilKt.getScreenWidth() * 0.7);
-                    int height = (int) (AndroidUtilKt.getScreenHeight() * 0.9);
-                    multiplayerDialog = new MultiplayerDialog(getActivity(), getActivity(), width, height);
-                }
-                multiplayerDialog.show();
+                showQuickMultiplayer();
+                break;
+            }
+            case OPEN_MUSIC: {
+                showGameMusicDialog();
                 break;
             }
             case OPEN_AI_ASSISTANT: {

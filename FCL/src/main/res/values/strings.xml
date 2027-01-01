@@ -1782,6 +1782,9 @@
     <string name="settings_open">Open</string>
     <string name="music_settings_desc">Open the built-in music player (local music, background playback)</string>
     <string name="wallpaper_settings_desc">Open Wallpaper Center (built-in wallpapers, live wallpaper mute)</string>
+    <string name="menu_quick_actions">Quick</string>
+    <string name="menu_music_player">Music</string>
+    <string name="menu_quick_multiplayer">Multiplayer</string>
     <string name="ai_assistant_title">AI Game Assistant</string>
     <string name="ai_assistant_settings_desc">Fill in an API to find modpacks, write commands, and design builds with blueprints</string>
     <string name="ai_back">Back</string>
