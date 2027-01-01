@@ -151,17 +151,37 @@ object GunMuTurbo {
         val opts = if (isTurbo) TURBO_OPTIONS else BALANCED_OPTIONS
 
         val cfg = File(repository.getVersionRoot(versionId), "fclversion.cfg")
-        val options = File(repository.getRunDirectory(versionId), "options.txt")
-        if (!options.parentFile.isDirectory) options.parentFile?.mkdirs()
-        backupOnce(ctx, versionId, cfg, options)
+        val preOptions = File(repository.getRunDirectory(versionId), "options.txt")
+        // 必须在写入任何版本设置前备份，否则会把新建的本地配置误当成「原始配置」备份
+        if (!preOptions.parentFile.isDirectory) preOptions.parentFile?.mkdirs()
+        backupOnce(ctx, versionId, cfg, preOptions)
 
-        // 1. 当前版本独立的 JVM 参数与堆：不动全局设置，避免影响其他版本
+        // 1. 当前版本独立的 JVM 参数与堆：先完整继承原生效设置，只覆盖性能相关项，
+        //    否则新建的本地配置会把用户选好的渲染器 / Java / 版本隔离等重置掉
+        val effective = profile.versionSetting
         val vs = repository.createLocalVersionSetting(versionId)
             ?: throw IllegalStateException(ctx.getString(R.string.turbo_no_version))
         vs.isUsesGlobal = false
+        vs.java = effective.java
+        vs.renderer = effective.renderer
+        vs.driver = effective.driver
+        vs.graphicsBackend = effective.graphicsBackend
+        vs.isVKDriverSystem = effective.isVKDriverSystem
+        vs.controller = effective.controller
+        vs.isIsolateGameDir = effective.isIsolateGameDir
+        vs.isNotCheckGame = effective.isNotCheckGame
+        vs.isNotCheckMod = effective.isNotCheckMod
+        vs.isNotCheckVulkan = effective.isNotCheckVulkan
+        vs.isDebugLog = effective.isDebugLog
+        vs.serverIp = effective.serverIp
+        vs.minecraftArgs = effective.minecraftArgs
         vs.isAutoMemory = false
         vs.maxMemory = heap
         vs.javaArgs = JVM_ARGS
+
+        val runDir = repository.getRunDirectory(versionId)
+        val options = File(runDir, "options.txt")
+        if (!options.parentFile.isDirectory) options.parentFile?.mkdirs()
 
         // 2. 渲染缩放 + 持续性能模式（前者是手机端最有效的提帧手段）
         val ms = readMenuSetting()
@@ -171,7 +191,7 @@ object GunMuTurbo {
         writeMenuSetting(ms)
 
         // 3. 游戏内画质选项
-        val gameOption = GameOption(repository.getRunDirectory(versionId).absolutePath)
+        val gameOption = GameOption(runDir.absolutePath)
         opts.forEach { (k, v) -> gameOption.set(k, v) }
         gameOption.save()
 

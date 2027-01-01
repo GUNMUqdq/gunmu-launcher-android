@@ -6,6 +6,7 @@ import androidx.appcompat.app.AlertDialog
 import com.tungsten.fcl.FCLApp
 import com.tungsten.fcl.R
 import com.tungsten.fcllibrary.component.theme.ThemeEngine
+import kotlinx.coroutines.runBlocking
 
 /**
  * 棍木启动器 · 视觉风格切换器。
@@ -86,8 +87,14 @@ object GunMuStyle {
             .putString("id", style.id)
             .putBoolean(PREF_INITIALIZED, true)
             .apply()
-        ThemeEngine.getInstance().applyAndSave(context, style.accentLight)
-        ThemeEngine.getInstance().applyAndSaveDark(context, style.accentDark)
+        ThemeEngine.getInstance().applyColor(style.accentLight)
+        ThemeEngine.getInstance().applyColorDark(style.accentDark)
+        // 同步落盘：紧接着会 recreate Activity，异步写 DataStore 可能被新 Activity 读到旧配色
+        runBlocking {
+            context.themeDataStore.updateData { pref ->
+                pref.copy(color = style.accentLight, colorDark = style.accentDark)
+            }
+        }
     }
 
     @JvmStatic
