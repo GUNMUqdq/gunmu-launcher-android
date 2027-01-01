@@ -89,6 +89,16 @@ public final class DownloadProviderWrapper implements DownloadProvider {
             }
 
             @Override
+            protected java.util.Collection<ComponentRemoteVersion> getVersionsImpl(String gameVersion) {
+                if (componentType == GameComponentType.GAME) {
+                    // 游戏清单为全量列表：底层 GameVersionList 忽略 gameVersion 返回全集，
+                    // 代理缓存合并所有已缓存条目，避免按 "" 等 key 读取时拿到空集合。
+                    return new java.util.ArrayList<>(versions.values());
+                }
+                return versions.get(gameVersion);
+            }
+
+            @Override
             public Task<?> refreshAsync(String gameVersion) {
                 return getProvider().getVersionList(componentType).refreshAsync(gameVersion)
                         .thenRunAsync(() -> {

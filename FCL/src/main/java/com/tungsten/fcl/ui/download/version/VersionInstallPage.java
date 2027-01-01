@@ -3,6 +3,9 @@ package com.tungsten.fcl.ui.download.version;
 import android.content.Context;
 import android.view.View;
 import android.widget.CompoundButton;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
+import android.widget.TextView;
 
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -45,6 +48,11 @@ public class VersionInstallPage extends FCLPage implements View.OnClickListener,
     private FCLProgressBar progressBar;
     private RecyclerView recyclerView;
     private FCLEditText search;
+    private LinearLayout statusPanel;
+    private ProgressBar statusProgress;
+    private TextView statusText;
+    private android.view.View statusRetry;
+    private boolean statusRetryResetsFilter = false;
 
     private RemoteVersionListAdapter.OnRemoteVersionSelectListener listener;
     private RemoteVersionListAdapter adapter;
@@ -69,6 +77,10 @@ public class VersionInstallPage extends FCLPage implements View.OnClickListener,
         progressBar = findViewById(R.id.progress);
         recyclerView = findViewById(R.id.list);
         search = findViewById(R.id.search);
+        statusPanel = findViewById(R.id.status_panel);
+        statusProgress = findViewById(R.id.status_progress);
+        statusText = findViewById(R.id.status_text);
+        statusRetry = findViewById(R.id.status_retry);
 
         checkRelease.setChecked(true);
 
@@ -77,6 +89,7 @@ public class VersionInstallPage extends FCLPage implements View.OnClickListener,
         checkOld.setOnCheckedChangeListener(this);
         checkAprilFools.setOnCheckedChangeListener(this);
         refresh.setOnClickListener(this);
+        statusRetry.setOnClickListener(this);
         failedRefresh.setOnClickListener(this);
 
         listener = remoteVersion -> {
@@ -84,7 +97,7 @@ public class VersionInstallPage extends FCLPage implements View.OnClickListener,
             UIManager.getInstance().getDownloadUI().showTempPage(page);
         };
 
-        search.stringProperty().addListener(observable -> applyFilters());
+        search.stringProperty().addListener(observable -> renderLoadedContent());
 
         adapter = new RemoteVersionListAdapter(getContext(), listener);
         recyclerView.setAdapter(adapter);
@@ -96,37 +109,71 @@ public class VersionInstallPage extends FCLPage implements View.OnClickListener,
     }
 
     private void render(DownloadListViewModel.State state) {
+        statusRetryResetsFilter = false;
         if (state instanceof DownloadListViewModel.State.Loaded loaded) {
             versions = loaded.getVersions();
-            // 过滤后为空通常是复选框把所有类型都关了：放开类型过滤（回调会重新过滤）
-            if (loadVersions().isEmpty()) {
-                checkRelease.setChecked(true);
-                checkSnapShot.setChecked(true);
-                checkOld.setChecked(true);
-            }
-            applyFilters();
-            recyclerView.setVisibility(View.VISIBLE);
-            failedRefresh.setVisibility(View.GONE);
             progressBar.setVisibility(View.GONE);
+            failedRefresh.setVisibility(View.GONE);
             refresh.setEnabled(true);
+            renderLoadedContent();
         } else if (state instanceof DownloadListViewModel.State.Failed failed) {
             progressBar.setVisibility(View.GONE);
             refresh.setEnabled(true);
             if (failed.getLastList().isEmpty()) {
                 recyclerView.setVisibility(View.GONE);
-                failedRefresh.setVisibility(View.VISIBLE);
+                failedRefresh.setVisibility(View.GONE);
+                statusPanel.setVisibility(View.VISIBLE);
+                statusProgress.setVisibility(View.GONE);
+                statusRetry.setVisibility(View.VISIBLE);
+                ((com.tungsten.fcllibrary.component.view.FCLButton) statusRetry).setText(R.string.game_list_retry);
+                String detail = failed.getError() != null ? failed.getError().getMessage() : null;
+                if (detail != null && detail.length() > 120) detail = detail.substring(0, 120);
+                statusText.setText(getContext().getString(R.string.game_list_failed)
+                        + (detail != null && !detail.isEmpty() ? "\n" + detail : ""));
             } else {
-                // 保留已加载的旧列表（adapter 未被触碰），仅显示重试入口，瞬时网络故障不掩盖可用数据
+                // 保留已加载的旧列表，仅隐藏覆盖层，瞬时网络故障不掩盖可用数据
+                statusPanel.setVisibility(View.GONE);
                 recyclerView.setVisibility(View.VISIBLE);
-                failedRefresh.setVisibility(View.VISIBLE);
+                failedRefresh.setVisibility(View.GONE);
             }
         } else {
-            // Idle / Loading：清单拉取中
+            // Idle / Loading：显示明确的加载中转圈与文案，不再留白
             recyclerView.setVisibility(View.GONE);
             failedRefresh.setVisibility(View.GONE);
-            progressBar.setVisibility(View.VISIBLE);
+            progressBar.setVisibility(View.GONE);
             refresh.setEnabled(false);
+            statusPanel.setVisibility(View.VISIBLE);
+            statusProgress.setVisibility(View.VISIBLE);
+            statusText.setText(R.string.game_list_loading);
+            statusRetry.setVisibility(View.GONE);
         }
+    }
+
+    private void renderLoadedContent() {
+        statusRetryResetsFilter = false;
+        if (versions.isEmpty()) {
+            recyclerView.setVisibility(View.GONE);
+            statusPanel.setVisibility(View.VISIBLE);
+            statusProgress.setVisibility(View.GONE);
+            statusText.setText(R.string.game_list_empty);
+            statusRetry.setVisibility(View.VISIBLE);
+            ((com.tungsten.fcllibrary.component.view.FCLButton) statusRetry).setText(R.string.game_list_retry);
+            return;
+        }
+        List<ComponentRemoteVersion> filtered = loadVersions();
+        if (filtered.isEmpty()) {
+            recyclerView.setVisibility(View.GONE);
+            statusPanel.setVisibility(View.VISIBLE);
+            statusProgress.setVisibility(View.GONE);
+            statusText.setText(R.string.game_list_no_match);
+            statusRetry.setVisibility(View.VISIBLE);
+            ((com.tungsten.fcllibrary.component.view.FCLButton) statusRetry).setText(R.string.game_list_reset_filter);
+            statusRetryResetsFilter = true;
+        } else {
+            statusPanel.setVisibility(View.GONE);
+            recyclerView.setVisibility(View.VISIBLE);
+        }
+        applyFilters();
     }
 
     private List<ComponentRemoteVersion> loadVersions() {
@@ -163,7 +210,17 @@ public class VersionInstallPage extends FCLPage implements View.OnClickListener,
 
     @Override
     public void onClick(View view) {
-        if (view == refresh || view == failedRefresh) {
+        if (view == statusRetry && statusRetryResetsFilter) {
+            statusRetryResetsFilter = false;
+            search.setText("");
+            checkRelease.setChecked(true);
+            checkSnapShot.setChecked(false);
+            checkOld.setChecked(false);
+            checkAprilFools.setChecked(false);
+            renderLoadedContent();
+            return;
+        }
+        if (view == refresh || view == failedRefresh || view == statusRetry) {
             search.setText("");
             viewModel.load("", GameComponentType.GAME, true);
         }
@@ -172,7 +229,7 @@ public class VersionInstallPage extends FCLPage implements View.OnClickListener,
     @Override
     public void onCheckedChanged(CompoundButton compoundButton, boolean b) {
         if (compoundButton == checkRelease || compoundButton == checkSnapShot || compoundButton == checkOld || compoundButton == checkAprilFools) {
-            applyFilters();
+            renderLoadedContent();
         }
     }
 }

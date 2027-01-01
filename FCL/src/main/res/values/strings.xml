@@ -1956,4 +1956,10 @@
     <string name="flow_bytes_done">Total written: %1$s</string>
     <string name="flow_bytes_partial">Downloaded so far: %1$s</string>
     <string name="flow_skip">Not now — enter launcher without downloading</string>
+    <string name="game_list_loading">Loading version list…</string>
+    <string name="game_list_failed">Failed to load version list</string>
+    <string name="game_list_empty">Version list is empty. Check your download source and retry.</string>
+    <string name="game_list_no_match">No versions match the current filters.</string>
+    <string name="game_list_retry">Reload</string>
+    <string name="game_list_reset_filter">Reset filters</string>
 </resources>

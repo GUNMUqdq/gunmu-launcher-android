@@ -237,14 +237,6 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
                 }
                 goSetting.setOnClickListener(this@MainActivity)
                 start.setOnClickListener(this@MainActivity)
-                // 空状态「下载 26.4」主按钮：进入「启动，我的世界」确认页 + 字节进度加载页
-                emptyDownload264.setOnClickListener {
-                    com.tungsten.fcl.util.BackgroundGameDownload.openDownloadFlow(this@MainActivity)
-                }
-                // 空状态「导入整合包」：进入整合包导入向导
-                binding.emptyImportModpack.setOnClickListener {
-                    startActivity(android.content.Intent(this@MainActivity, ModpackImportActivity::class.java))
-                }
                 start.setOnLongClickListener { view ->
                     // RendererSelectDialog 回调前已把选择写入版本设置（usesGlobal 时实为全局设置），
                     // 旧值须在对话框打开前捕获，取消时回滚才有效
@@ -1030,6 +1022,13 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
             binding.title.setTextWithAnim(getString(R.string.version_loading))
             return
         }
+        if (versionId == null || !selectedProfile.repository.hasVersion(versionId)) {
+            // 无可用游戏版本：直接进入原版下载页「游戏」列表挑选版本
+            binding.download.isSelected = true
+            title.setTextWithAnim(getString(R.string.download))
+            uiManager.switchUI(uiManager.downloadUI)
+            return
+        }
         if (!Controllers.isInitialized()) {
             binding.title.setTextWithAnim(getString(R.string.message_loading_controllers))
             AnimUtil.playTranslationX(binding.start, 700, 0f, 50f, -50f, 50f, -50f, 0f)
@@ -1240,7 +1239,6 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
         lastLoadedTick = tick
         isVersionLoading = true
         binding.versionProgress.visibility = View.VISIBLE
-        binding.emptyVersionState.isVisible = false
         // 版本仓库尚未加载完成（启动后后台加载中）：保持进度态，加载完成由 versionsRefreshed 重入
         if (!profile.repository.isLoaded) return
         if (version != null && profile.repository.hasVersion(version)) {
@@ -1289,8 +1287,7 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
                     binding.versionHint.text = libraries
                     binding.versionHint.isVisible = true
                     binding.icon.setImageDrawable(drawable)
-                    binding.emptyVersionState.isVisible = false
-                }
+                            }
             }
         } else {
             isVersionLoading = false
@@ -1302,7 +1299,6 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
                 isVisible = profile.repository.isRefreshFailed
             }
             binding.icon.setImageDrawable(pixelAwareIcon(this, R.drawable.img_grass))
-            binding.emptyVersionState.isVisible = true
         }
     }
 
