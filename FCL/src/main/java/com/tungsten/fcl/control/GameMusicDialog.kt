@@ -331,7 +331,7 @@ class GameMusicDialog(
         scanLocalMusic(silent = false)
     }
 
-    private fun scanLocalMusic(silent: Boolean) {
+    private fun scanLocalMusic(silent: Boolean = false) {
         if (scanning) return
         scanning = true
         if (!silent) Toast.makeText(context, "正在扫描本地音乐...", Toast.LENGTH_SHORT).show()
