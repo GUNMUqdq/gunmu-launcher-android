@@ -13,15 +13,15 @@ import java.util.logging.Level
 
 /**
  * 棍木启动器 · 游戏内增强（随启动自动生效）：
- * 1. HIM 附魔台材质包：复制到游戏 resourcepacks 并写入 options.txt 启用名单；
+ * 1. 清理 v1.8.4 误加的附魔台方块材质包（用户要改的是悬浮球图标，不是方块材质）；
  * 2. 帧率上限：每次启动前按菜单设置写入 maxFps，避免 MC 退出时回写 options.txt 覆盖菜单内修改；
  * 3. 旧版 Turbo 修复：升级 MaxGCPauseMillis=100 等旧 JVM 参数，一次性关闭旧预设留下的持续性能限频。
  */
 object GunMuGameTweaks {
     private const val HIM_PACK_NAME = "gunmu_him_pack.zip"
-    private const val HIM_PACK_ASSET = "gunmu/$HIM_PACK_NAME"
     private const val PREFS = "gunmu_game_tweaks"
     private const val KEY_PERF_RESET_V184 = "perf_reset_v184"
+    private const val KEY_BLOCK_PACK_CLEANED_V185 = "block_pack_cleaned_v185"
     private val LOG = Logging.LOG
 
     private fun menuSettingFile() = File(FCLPath.FILES_DIR, "menu_setting.json")
@@ -82,20 +82,18 @@ object GunMuGameTweaks {
         }.onFailure { LOG.log(Level.WARNING, "GunMuGameTweaks performanceMode reset failed", it) }
     }
 
-    /** 必须在 options.txt 的常规 gameOption.save() 之后调用（内部会重新读盘并保存） */
+    /** 必须在 options.txt 的常规 gameOption.save() 之后调用（setResourcePackEnabled 内部会重读盘并保存） */
     @JvmStatic
-    fun installHimResourcePack(context: Context, runDir: File) {
+    fun cleanupHimBlockPackOnce(context: Context, runDir: File) {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (prefs.getBoolean(KEY_BLOCK_PACK_CLEANED_V185, false)) return
         runCatching {
-            val packDir = File(runDir, "resourcepacks")
-            if (!packDir.isDirectory) packDir.mkdirs()
-            val target = File(packDir, HIM_PACK_NAME)
-            val assetBytes = context.assets.open(HIM_PACK_ASSET).use { it.readBytes() }
-            if (!target.isFile || target.length() != assetBytes.size.toLong()) {
-                target.writeBytes(assetBytes)
-            }
-            val ok = setResourcePackEnabled(runDir, HIM_PACK_NAME, true)
-            if (!ok) LOG.warning("Failed to enable $HIM_PACK_NAME in options.txt")
-        }.onFailure { LOG.log(Level.WARNING, "Failed to install HIM resource pack", it) }
+            setResourcePackEnabled(runDir, HIM_PACK_NAME, false)
+            val target = File(File(runDir, "resourcepacks"), HIM_PACK_NAME)
+            if (target.isFile) target.delete()
+            prefs.edit().putBoolean(KEY_BLOCK_PACK_CLEANED_V185, true).apply()
+            LOG.info("GunMuGameTweaks: cleaned v1.8.4 HIM block resource pack")
+        }.onFailure { LOG.log(Level.WARNING, "Failed to clean HIM block resource pack", it) }
     }
 
     private fun deviceHeapCap(ctx: Context): Int {

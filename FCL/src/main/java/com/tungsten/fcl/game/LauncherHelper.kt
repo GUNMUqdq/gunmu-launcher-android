@@ -384,8 +384,8 @@ class LauncherHelper(
         gameOption.set("startedCleanly", "true")
         gameOption.set("maxFps", GunMuGameTweaks.readFpsLimit().toString())
         gameOption.save()
-        // setResourcePackEnabled 内部会重新读盘并保存，须放在上面的 save() 之后
-        GunMuGameTweaks.installHimResourcePack(context, runDir)
+        // 一次性撤掉 v1.8.4 误加的方块材质包（内部会重读 options.txt 保存，须放在上面的 save() 之后）
+        GunMuGameTweaks.cleanupHimBlockPackOnce(context, runDir)
     }
 
     /** 切回主线程拉起 JVMActivity，并把桥接配置与控制器设置交给游戏进程 */

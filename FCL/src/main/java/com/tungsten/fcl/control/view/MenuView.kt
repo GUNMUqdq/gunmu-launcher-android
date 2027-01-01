@@ -69,7 +69,10 @@ class MenuView @JvmOverloads constructor(
         }
 
         areaPaint = Paint().apply { isAntiAlias = true }
-        iconPaint = Paint().apply { isAntiAlias = true }
+        iconPaint = Paint().apply {
+            isAntiAlias = true
+            isFilterBitmap = true
+        }
 
         initIcon()
         if (!isGif) {
@@ -95,6 +98,21 @@ class MenuView @JvmOverloads constructor(
     }
 
     private fun initIcon() {
+        // 一次性清理旧的自定义悬浮球图标覆盖（备份为 .userbak），确保默认图标能换成 HIM 梗图
+        val prefs = context.getSharedPreferences("gunmu_menu_icon", Context.MODE_PRIVATE)
+        if (!prefs.getBoolean("him_default_applied_v185", false)) {
+            val dir = File(FCLPath.FILES_DIR)
+            listOf("menu_icon.png", "menu_icon.gif").forEach { name ->
+                val f = File(dir, name)
+                if (f.isFile) {
+                    runCatching {
+                        f.copyTo(File(dir, "$name.userbak"), overwrite = true)
+                        f.delete()
+                    }
+                }
+            }
+            prefs.edit().putBoolean("him_default_applied_v185", true).apply()
+        }
         if (File(FCLPath.FILES_DIR, "menu_icon.png").exists()) {
             icon = BitmapFactory.decodeFile(File(FCLPath.FILES_DIR, "menu_icon.png").absolutePath)
         } else if (File(FCLPath.FILES_DIR, "menu_icon.gif").exists()) {
