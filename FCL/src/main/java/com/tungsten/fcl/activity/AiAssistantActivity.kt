@@ -3,6 +3,7 @@ package com.tungsten.fcl.activity
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -292,17 +293,26 @@ class AiAssistantActivity : FCLActivity() {
 
     private fun openModpackSearch(keyword: String) {
         val main = runCatching { MainActivity.getInstance() }.getOrNull()
-        if (main != null && !fromGame) {
-            runCatching {
+        if (main != null) {
+            val ok = runCatching {
                 main.uiManager.switchUI(main.uiManager.downloadUI)
                 main.uiManager.downloadUI.showModpackSearch(keyword)
+            }.isSuccess
+            if (ok) {
+                copyText("整合包关键词", keyword)
+                runCatching {
+                    startActivity(
+                        Intent(this, MainActivity::class.java)
+                            .addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                    )
+                }
                 Toast.makeText(this, "已跳转到整合包搜索：$keyword", Toast.LENGTH_SHORT).show()
                 finish()
                 return
             }
         }
         copyText("整合包关键词", keyword)
-        Toast.makeText(this, "已复制关键词「$keyword」，请到启动器「下载 → 整合包」粘贴搜索", Toast.LENGTH_LONG).show()
+        Toast.makeText(this, "已复制关键词「$keyword」，请回到启动器「下载 → 整合包」粘贴搜索", Toast.LENGTH_LONG).show()
     }
 
     // ---------------- API 设置弹窗 ----------------
@@ -461,7 +471,9 @@ class AiAssistantActivity : FCLActivity() {
             notifyDataSetChanged()
         }
 
-        inner class Holder(val bubble: LinearLayout, val outer: FrameLayout) : RecyclerView.ViewHolder(bubble)
+        // 注意：itemView 必须是没有父容器的顶层 View（outer），不能传已经 addView 到 outer 里的 bubble，
+        // 否则 RecyclerView 会抛 IllegalStateException: ViewHolder views must not be attached when created。
+        inner class Holder(val bubble: LinearLayout, val outer: FrameLayout) : RecyclerView.ViewHolder(outer)
 
         override fun getItemCount(): Int = items.size
 
@@ -469,6 +481,10 @@ class AiAssistantActivity : FCLActivity() {
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
             val outer = FrameLayout(parent.context).apply {
+                layoutParams = ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                )
                 setPadding(dp(8), dp(4), dp(8), dp(4))
             }
             val bubble = LinearLayout(parent.context).apply {
@@ -492,7 +508,6 @@ class AiAssistantActivity : FCLActivity() {
                 item.isError -> roundedBg(0xD94A242C.toInt(), 12, 0x44FF8888)
                 else -> roundedBg(0xE61B2130.toInt(), 12, 0x1EFFFFFF)
             }
-            holder.outer.foregroundGravity = if (item.role == "user") Gravity.END else Gravity.START
             val lp = b.layoutParams as FrameLayout.LayoutParams
             lp.gravity = if (item.role == "user") Gravity.END or Gravity.TOP else Gravity.START or Gravity.TOP
             b.layoutParams = lp
@@ -591,6 +606,10 @@ class AiAssistantActivity : FCLActivity() {
                 setPadding(0, dp(4), 0, 0)
             }
             val batchBtn = makeButton("分批复制（每次 1 条，方便逐条粘贴）") {
+                if (cmds.isEmpty()) {
+                    Toast.makeText(this@AiAssistantActivity, "当前没有可复制的指令", Toast.LENGTH_SHORT).show()
+                    return@makeButton
+                }
                 val cursor = (batchMap[key] ?: 0) % cmds.size
                 copyText("MC指令", cmds[cursor])
                 val next = (cursor + 1) % cmds.size
@@ -631,8 +650,9 @@ class AiAssistantActivity : FCLActivity() {
         }
 
         private fun addBlueprintCard(parent: LinearLayout, itemId: Long, segIdx: Int, bp: GunMuAiContent.Blueprint) {
-            val commands = bp.buildCommands(false)
-            val airCommands by lazy { bp.buildCommands(true) }
+            val commands by lazy(LazyThreadSafetyMode.NONE) { bp.buildCommands(false) }
+            // 含空气的指令条数可能上万，不要在列表绑定时在 UI 线程预生成，点击按钮时才算
+            val airCommands by lazy(LazyThreadSafetyMode.NONE) { bp.buildCommands(true) }
 
             val card = LinearLayout(this@AiAssistantActivity).apply {
                 orientation = LinearLayout.VERTICAL
@@ -714,7 +734,7 @@ class AiAssistantActivity : FCLActivity() {
             card.addView(airCheck)
 
             val cmdInfo = TextView(this@AiAssistantActivity).apply {
-                text = "已生成 ${commands.size} 条建造指令（非空气方块）/ ${airCommands.size} 条（含空气）。坐标以你站位为第 1 层起点（向东 +X、向南 +Z、向上 +Y）。"
+                text = "已生成 ${commands.size} 条建造指令（不含空气；勾选下方选项可按需生成填充空气的指令）。坐标以你站位为第 1 层起点（向东 +X、向南 +Z、向上 +Y）。"
                 textSize = 11f
                 setTextColor(0xFFB0BEC5.toInt())
             }

@@ -103,8 +103,11 @@ object GunMuAiClient {
         try {
             conn.outputStream.use { os: OutputStream -> os.write(bytes) }
             val code = conn.responseCode
-            val stream = if (code in 200..299) conn.inputStream else (conn.errorStream ?: conn.inputStream)
-            val text = BufferedReader(InputStreamReader(stream, StandardCharsets.UTF_8)).use { it.readText() }
+            val rawStream = if (code in 200..299) conn.inputStream
+                else (conn.errorStream ?: runCatching { conn.inputStream }.getOrNull())
+            val text = if (rawStream != null) {
+                BufferedReader(InputStreamReader(rawStream, StandardCharsets.UTF_8)).use { it.readText() }
+            } else ""
             if (code !in 200..299) {
                 throw IOException("HTTP $code：${extractError(text)}")
             }
