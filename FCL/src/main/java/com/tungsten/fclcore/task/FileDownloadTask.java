@@ -305,10 +305,12 @@ public class FileDownloadTask extends FetchTask<Void> {
         };
     }
 
-    /** 并行续传：单个分块的最小大小 */
-    private static final long MIN_CHUNK_SIZE = 2L * 1024 * 1024;
+    /** 并行续传：单个分块的最小大小（降到 1MB 让 2MB~4MB 剩余量也能拆出多连接） */
+    private static final long MIN_CHUNK_SIZE = 1L * 1024 * 1024;
     /** 并行续传：最大连接数 */
     private static final int MAX_CHUNK_CONNECTIONS = 8;
+    /** 并行续传：分块读写缓冲区 64KB，减少 JNI/系统调用开销 */
+    private static final int CHUNK_BUFFER_SIZE = 64 * 1024;
     /**
      * 并行续传：分块连接的读超时。按连接限速的服务器（网盘直链等）数据呈间歇性滴流，
      * 常规 10s 读超时会掐死尚在正常工作的分块连接，这里放宽到 30s。
@@ -325,7 +327,10 @@ public class FileDownloadTask extends FetchTask<Void> {
     @Override
     protected boolean downloadParallelRemainder(URL url, long downloaded, long contentLength, @Nullable String bmclapiHash) throws IOException {
         long remaining = contentLength - downloaded;
-        int chunkCount = (int) Math.min(MAX_CHUNK_CONNECTIONS, (remaining + MIN_CHUNK_SIZE - 1) / MIN_CHUNK_SIZE);
+        // 从头并发时单文件最多 6 个连接，避免多个大文件同时并发时瞬间打满服务器连接数限制；
+        // 单流低速续传接管时最多 8 个连接
+        int maxConnections = downloaded == 0 ? 6 : MAX_CHUNK_CONNECTIONS;
+        int chunkCount = (int) Math.min(maxConnections, (remaining + MIN_CHUNK_SIZE - 1) / MIN_CHUNK_SIZE);
         if (chunkCount <= 1)
             return false;
 
@@ -417,7 +422,7 @@ public class FileDownloadTask extends FetchTask<Void> {
         if (bmclapiDigest != null)
             bmclapiDigest = getDigest("SHA-1");
         try (InputStream in = Files.newInputStream(temp)) {
-            byte[] buffer = new byte[IOUtils.DEFAULT_BUFFER_SIZE];
+            byte[] buffer = new byte[CHUNK_BUFFER_SIZE];
             int len;
             while ((len = in.read(buffer)) != -1) {
                 if (digest != null)
@@ -533,7 +538,7 @@ public class FileDownloadTask extends FetchTask<Void> {
             try (InputStream stream = conn.getInputStream()) {
                 if (retryPolicy != null)
                     retryPolicy.startAttempt(System.nanoTime());
-                byte[] buffer = new byte[IOUtils.DEFAULT_BUFFER_SIZE];
+                byte[] buffer = new byte[CHUNK_BUFFER_SIZE];
                 while (pos <= chunk.end) {
                     if (isCancelled())
                         throw new CancellationException();

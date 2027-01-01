@@ -12,14 +12,14 @@ object AuthorConfig {
     private const val PREFS = "gunmu_author"
     const val DEFAULT_CODE = "gunmu2027"
 
-    private const val DEFAULT_ANN_TITLE = "棍木启动器 1.8.0｜四套风格 + 极致性能"
+    private const val DEFAULT_ANN_TITLE = "棍木启动器 1.8.3｜下载提速 + 极致性能"
     private const val DEFAULT_ANN_CONTENT =
-        "这版做了两件实在事：\n\n" +
-                "一、四套风格随便换：墨木机能、朱砂东方、霓虹街机，还有原来的液态玻璃。" +
-                "设置 → 视觉风格，选完立刻刷新。\n\n" +
-                "二、手机跑原版卡顿的话，设置 → 极致性能优化，选「极致流畅」或「画质优先提帧」。" +
-                "会先备份你原来的 options.txt，不满意一键还原。\n\n" +
-                "下载速度和剩余时间也又修了一轮，慢网速下不再乱跳。\n\n" +
+        "1.8.3 重点把下载速度拉上去了：\n\n" +
+                "一、大文件直接 6 线程分段并发下载；单连接掉到 256KB/s 以下 4 秒内自动切多连接续传，不再干等。\n\n" +
+                "二、镜像和官方源轮流重试：首选源一卡死立刻换备用源，不再原地超时三次；404 直接跳过。\n\n" +
+                "三、默认下载并发提升到 48~96 线程（自动档），读写缓冲加大到 64KB，小文件刷得更快。" +
+                "如果手动锁过下载线程数，建议在设置里调回「自动」。\n\n" +
+                "四、四套风格与两档性能优化照旧，下载进度和速度依然只报真实数据。\n\n" +
                 "—— 棍木"
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)

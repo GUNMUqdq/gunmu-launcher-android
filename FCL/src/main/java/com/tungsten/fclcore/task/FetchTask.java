@@ -92,6 +92,13 @@ public abstract class FetchTask<T> extends Task<T> {
 
     protected abstract Context getContext(URLConnection conn, boolean checkETag, @Nullable String bmclapiHash) throws IOException;
 
+    /** 下载读流缓冲区：64KB 比默认 8KB 减少约 8 倍的 read/write 系统调用与哈希更新次数 */
+    private static final int DOWNLOAD_BUFFER_SIZE = 64 * 1024;
+    /** 大于等于该大小的文件优先直接多连接分段下载，避免单条 TCP 流被按连接限速拖累 */
+    private static final long EAGER_PARALLEL_MIN_BYTES = 16L * 1024 * 1024;
+    /** 单连接剩余数据启用并行续传的最小总长度 */
+    private static final long PARALLEL_REMAINDER_MIN_LENGTH = 2L * 1024 * 1024;
+
     @Override
     public void execute() throws Exception {
         DownloadStats.beginTask(getName());
@@ -106,170 +113,207 @@ public abstract class FetchTask<T> extends Task<T> {
         }
 
         int repeat = 0;
-        download: for (URL url : urls) {
-            boolean useETag = checkETag;
-            if (useETag) {
-                try {
-                    Path cache = repository.getCachedRemoteFile(url, true);
-                    // 命中的条目即使无法读取，也不能再为它接受 304
-                    useETag = false;
-                    try {
-                        useCachedResult(cache);
-                        return;
-                    } catch (IOException e) {
-                        Logging.LOG.log(Level.WARNING, "Unable to use cached file " + url, e);
-                        repository.removeRemoteEntry(url.toString());
-                    }
-                } catch (IOException ignored) {
-                }
-            }
+        // 记录返回 404 的候选（用字符串键避免 URL.equals 触发额外 DNS 解析），404 是确定性失败不再浪费重试
+        Set<String> notFoundUrls = new HashSet<>();
+        Set<String> noETagUrls = new HashSet<>();
+        Map<String, BMCLAPIRetryPolicy> retryPolicies = new HashMap<>();
 
-            // 慢速节点切换次数按 URL 候选统计，同一候选的多次重试共享预算
-            BMCLAPIRetryPolicy retryPolicy = new BMCLAPIRetryPolicy();
-            for (int retryTime = 0; retryTime < retry; retryTime++) {
+        // 多候选源采用「按轮次轮询」而不是把第一个源重试满再换下一个：
+        // 首选镜像抽风/挂起时，第 1 次超时后立刻切备用源，不必再等 2 次超时和退避
+        download: for (int round = 0; round < retry; round++) {
+            boolean roundFailed = false;
+            for (URL url : urls) {
                 if (isCancelled()) {
                     break download;
                 }
+                String urlKey = url.toExternalForm();
+                if (notFoundUrls.contains(urlKey)) {
+                    continue;
+                }
 
-                List<String> redirects = null;
-                List<Map<String, List<String>>> redirectResponses = new ArrayList<>();
-                try {
-                    beforeDownload(url);
-
-                    updateProgress(0);
-
-                    DownloadStats.beginConnect(url.getHost(), getName());
-                    URLConnection conn = NetworkUtils.createConnection(url);
-                    if (useETag) repository.injectConnection(conn);
-
-                    String bmclapiHash = null;
-                    if (conn instanceof HttpURLConnection) {
-                        redirects = new ArrayList<>();
-
-                        HttpURLConnection httpConnection = NetworkUtils.resolveConnection((HttpURLConnection) conn, redirects, redirectResponses);
-                        conn = httpConnection;
-                        int responseCode = httpConnection.getResponseCode();
-
-                        if (useETag && responseCode == HttpURLConnection.HTTP_NOT_MODIFIED) {
-                            // Handle cache
+                BMCLAPIRetryPolicy retryPolicy = retryPolicies.computeIfAbsent(urlKey, k -> new BMCLAPIRetryPolicy());
+                boolean retryThisUrl = true;
+                while (retryThisUrl && !isCancelled()) {
+                    retryThisUrl = false;
+                    boolean useETag = checkETag && !noETagUrls.contains(urlKey);
+                    if (useETag) {
+                        try {
+                            Path cache = repository.getCachedRemoteFile(url, true);
+                            // 命中的条目即使无法读取，也不能再为它接受 304
+                            useETag = false;
                             try {
-                                Path cache = repository.getCachedRemoteFile(conn);
                                 useCachedResult(cache);
                                 return;
                             } catch (IOException e) {
-                                Logging.LOG.log(Level.WARNING, "Unable to use cached file, redownload " + url, e);
-                                repository.removeRemoteEntry(conn);
-                                useETag = false;
-                                // Now we must reconnect the server since 304 may result in empty content,
-                                // if we want to redownload the file, we must reconnect the server without etag settings.
-                                retryTime--;
-                                continue;
+                                Logging.LOG.log(Level.WARNING, "Unable to use cached file " + url, e);
+                                repository.removeRemoteEntry(url.toString());
                             }
-                        } else if (responseCode / 100 == 4) {
-                            throw new FileNotFoundException(url.toString());
-                        } else if (responseCode / 100 != 2) {
-                            throw new ResponseCodeException(url, responseCode);
-                        }
-
-                        // BMCLAPI 主控的 302 响应会携带 x-bmclapi-hash（目标文件 SHA-1），
-                        // 用于识别 BMCLAPI 链路：命中哈希缓存可直接跳过下载，慢速切换节点时也能校验完整性
-                        bmclapiHash = resolveBMCLAPIHash(redirectResponses, httpConnection.getHeaderFields());
-                        if (bmclapiHash != null) {
-                            Optional<Path> cache = repository.checkExistentFile(null, "SHA-1", bmclapiHash);
-                            if (cache.isPresent()) {
-                                Logging.LOG.log(Level.FINER, "Downloading " + url + " skipped, BMCLAPI hash cache hit: " + bmclapiHash);
-                                useCachedResult(cache.get());
-                                return;
-                            }
+                        } catch (IOException ignored) {
                         }
                     }
 
-                    long contentLength = conn.getContentLengthLong();
-                    totalBytes = contentLength;
-                    // 保留最后一次重试应对切换节点后的网络错误，避免在末次尝试上白白放弃已建立的连接
-                    boolean armSlowNodeRetry = bmclapiHash != null && retryTime < retry - 1;
-                    // 单连接持续低速时允许切换为多连接并行拉取剩余部分（见 downloadParallelRemainder），
-                    // 按连接数限速的服务器（如网盘直链）可借此成倍提速，且保留已下载前缀不浪费
-                    boolean armParallelRemainder = contentLength > 0;
-                    boolean completedByParallel = false;
-                    BMCLAPIRetryPolicy parallelRemainderPolicy = new BMCLAPIRetryPolicy();
-                    try (Context context = getContext(conn, checkETag, bmclapiHash); InputStream stream = conn.getInputStream()) {
-                        long lastDownloaded = 0, downloaded = 0;
-                        parallelRemainderPolicy.startAttempt(System.nanoTime());
-                        if (armSlowNodeRetry)
-                            retryPolicy.startAttempt(System.nanoTime());
-                        byte[] buffer = new byte[IOUtils.DEFAULT_BUFFER_SIZE];
-                        while (true) {
-                            if (isCancelled()) break;
+                    List<String> redirects = null;
+                    List<Map<String, List<String>>> redirectResponses = new ArrayList<>();
+                    try {
+                        beforeDownload(url);
 
-                            int len = stream.read(buffer);
-                            if (len == -1) break;
+                        updateProgress(0);
 
-                            context.write(buffer, 0, len);
-                            DownloadStats.addBytes(len);
+                        DownloadStats.beginConnect(url.getHost(), getName());
+                        URLConnection conn = NetworkUtils.createConnection(url);
+                        if (useETag) repository.injectConnection(conn);
 
-                            downloaded += len;
-                            downloadedBytes = downloaded;
+                        String bmclapiHash = null;
+                        if (conn instanceof HttpURLConnection) {
+                            redirects = new ArrayList<>();
 
-                            if (contentLength >= 0) {
-                                // Update progress information per second
-                                updateProgress(downloaded, contentLength);
+                            HttpURLConnection httpConnection = NetworkUtils.resolveConnection((HttpURLConnection) conn, redirects, redirectResponses);
+                            conn = httpConnection;
+                            int responseCode = httpConnection.getResponseCode();
+
+                            if (useETag && responseCode == HttpURLConnection.HTTP_NOT_MODIFIED) {
+                                // Handle cache
+                                try {
+                                    Path cache = repository.getCachedRemoteFile(conn);
+                                    useCachedResult(cache);
+                                    return;
+                                } catch (IOException e) {
+                                    Logging.LOG.log(Level.WARNING, "Unable to use cached file, redownload " + url, e);
+                                    repository.removeRemoteEntry(conn);
+                                    noETagUrls.add(urlKey);
+                                    // 304 响应体为空，必须立即不带 ETag 重连当前 URL，不消耗重试轮次
+                                    retryThisUrl = true;
+                                    continue;
+                                }
+                            } else if (responseCode / 100 == 4) {
+                                throw new FileNotFoundException(url.toString());
+                            } else if (responseCode / 100 != 2) {
+                                throw new ResponseCodeException(url, responseCode);
                             }
 
-                            updateDownloadSpeed((int) (downloaded - lastDownloaded));
-                            lastDownloaded = downloaded;
-
-                            // 持续低速且剩余内容按当前速度还需下载超过一个观测窗口时，
-                            // 主动放弃当前连接，经常规重试流程重新请求主控分配新节点
-                            if (armSlowNodeRetry && retryPolicy.shouldRetry(downloaded, contentLength, System.nanoTime()))
-                                throw new SocketTimeoutException("BMCLAPI node is too slow to complete the remaining download in time");
-
-                            // 并行续传判定位于慢速节点切换之后：BMCLAPI 链路两者同时命中时仍优先换节点，
-                            // 仅末次尝试（不再切换节点）才由并行续传接管，此时能保留已下载前缀
-                            if (armParallelRemainder && parallelRemainderPolicy.shouldRetry(downloaded, contentLength, System.nanoTime())) {
-                                armParallelRemainder = false; // 每次连接尝试至多切换一次
-                                if (downloadParallelRemainder(url, downloaded, contentLength, bmclapiHash))
-                                    completedByParallel = true;
-                                if (completedByParallel)
-                                    break;
+                            // BMCLAPI 主控的 302 响应会携带 x-bmclapi-hash（目标文件 SHA-1），
+                            // 用于识别 BMCLAPI 链路：命中哈希缓存可直接跳过下载，慢速切换节点时也能校验完整性
+                            bmclapiHash = resolveBMCLAPIHash(redirectResponses, httpConnection.getHeaderFields());
+                            if (bmclapiHash != null) {
+                                Optional<Path> cache = repository.checkExistentFile(null, "SHA-1", bmclapiHash);
+                                if (cache.isPresent()) {
+                                    Logging.LOG.log(Level.FINER, "Downloading " + url + " skipped, BMCLAPI hash cache hit: " + bmclapiHash);
+                                    useCachedResult(cache.get());
+                                    return;
+                                }
                             }
                         }
 
-                        if (isCancelled()) break download;
+                        long contentLength = conn.getContentLengthLong();
+                        totalBytes = contentLength;
+                        // 慢速节点切换仍由 BMCLAPIRetryPolicy 自身的预算上限（每候选最多 2 次）约束
+                        boolean armSlowNodeRetry = bmclapiHash != null;
+                        boolean armParallelRemainder = contentLength >= PARALLEL_REMAINDER_MIN_LENGTH;
+                        boolean completedByParallel = false;
+                        long downloaded = 0;
+                        ParallelSwitchPolicy parallelSwitchPolicy = new ParallelSwitchPolicy();
+                        try (Context context = getContext(conn, checkETag, bmclapiHash); InputStream stream = conn.getInputStream()) {
+                            // 大文件直接分段并发拉取；服务端不支持 Range 或分块失败时回退到单流从头覆盖写
+                            if (contentLength >= EAGER_PARALLEL_MIN_BYTES && !isCancelled()) {
+                                try {
+                                    if (downloadParallelRemainder(url, 0, contentLength, bmclapiHash)) {
+                                        completedByParallel = true;
+                                    }
+                                } catch (IOException eagerError) {
+                                    Logging.LOG.log(Level.WARNING, "Eager parallel download failed for " + url + ", falling back to single stream", eagerError);
+                                }
+                            }
 
-                        updateDownloadSpeed((int) (downloaded - lastDownloaded));
+                            if (!completedByParallel) {
+                                long lastDownloaded = 0;
+                                parallelSwitchPolicy.startAttempt(System.nanoTime());
+                                if (armSlowNodeRetry)
+                                    retryPolicy.startAttempt(System.nanoTime());
+                                byte[] buffer = new byte[DOWNLOAD_BUFFER_SIZE];
+                                while (true) {
+                                    if (isCancelled()) break;
 
-                        // 取消与大小校验之间存在竞态窗口（取消瞬间已读部分数据），
-                        // 取消时不能视为下载失败，否则取消会被包装成 IOException 报错
-                        if (isCancelled()) break download;
-                        // 并行续传时单流计数只覆盖前缀，完整大小由实现方在落盘前自行校验
-                        if (!completedByParallel && contentLength >= 0 && downloaded != contentLength)
-                            throw new IOException("Unexpected file size: " + downloaded + ", expected: " + contentLength);
+                                    int len = stream.read(buffer);
+                                    if (len == -1) break;
 
-                        context.withResult(true);
-                    }
+                                    context.write(buffer, 0, len);
+                                    DownloadStats.addBytes(len);
 
-                    return;
-                } catch (FileNotFoundException ex) {
-                    failedURL = url;
-                    exception = ex;
-                    Logging.LOG.log(Level.WARNING, "Failed to download " + url + ", not found" + ((redirects == null || redirects.isEmpty()) ? "" : ", redirects: " + redirects), ex);
+                                    downloaded += len;
+                                    downloadedBytes = downloaded;
 
-                    break; // we will not try this URL again
-                } catch (IOException ex) {
-                    DownloadStats.connectFailed(ex.getMessage());
-                    failedURL = url;
-                    exception = ex;
-                    Logging.LOG.log(Level.WARNING, "Failed to download " + url + ", repeat times: " + (++repeat) + ((redirects == null || redirects.isEmpty()) ? "" : ", redirects: " + redirects), ex);
-                    // 取消优先于重试：取消期间的异常统一以取消处理
-                    if (isCancelled())
-                        throw new CancellationException();
-                    // 仍有下一次重试时先退避等待，避免服务器限流/掐流时连续快速重试继续失败
-                    if (retryTime < retry - 1) {
-                        awaitRetryDelay(retryTime);
+                                    if (contentLength >= 0) {
+                                        updateProgress(downloaded, contentLength);
+                                    }
+
+                                    updateDownloadSpeed((int) (downloaded - lastDownloaded));
+                                    lastDownloaded = downloaded;
+
+                                    // 单流速度低于并行阈值且剩余量足够（4 秒观测窗口）时，保留已下载前缀切多连接并行
+                                    if (armParallelRemainder && parallelSwitchPolicy.shouldRetry(downloaded, contentLength, System.nanoTime())) {
+                                        armParallelRemainder = false; // 每次连接尝试至多切换一次
+                                        if (downloadParallelRemainder(url, downloaded, contentLength, bmclapiHash)) {
+                                            completedByParallel = true;
+                                            break;
+                                        }
+                                    }
+
+                                    // 持续低速且并行不可用（如服务端不支持 Range）时，放弃当前连接换节点
+                                    if (armSlowNodeRetry && retryPolicy.shouldRetry(downloaded, contentLength, System.nanoTime()))
+                                        throw new SocketTimeoutException("BMCLAPI node is too slow to complete the remaining download in time");
+                                }
+                            }
+
+                            if (isCancelled()) break download;
+
+                            // 取消与大小校验之间存在竞态窗口（取消瞬间已读部分数据），
+                            // 取消时不能视为下载失败，否则取消会被包装成 IOException 报错
+                            if (isCancelled()) break download;
+                            // 并行下载时单流计数只覆盖前缀（或 0），完整大小由实现方在落盘前自行校验
+                            if (!completedByParallel && contentLength >= 0 && downloaded != contentLength)
+                                throw new IOException("Unexpected file size: " + downloaded + ", expected: " + contentLength);
+
+                            context.withResult(true);
+                        }
+
+                        return;
+                    } catch (FileNotFoundException ex) {
+                        notFoundUrls.add(urlKey);
+                        failedURL = url;
+                        exception = ex;
+                        Logging.LOG.log(Level.WARNING, "Failed to download " + url + ", not found" + ((redirects == null || redirects.isEmpty()) ? "" : ", redirects: " + redirects), ex);
+                        // 404 当前候选永久跳过，立即尝试下一个候选 URL
+                        break;
+                    } catch (IOException ex) {
+                        DownloadStats.connectFailed(ex.getMessage());
+                        failedURL = url;
+                        exception = ex;
+                        roundFailed = true;
+                        Logging.LOG.log(Level.WARNING, "Failed to download " + url + ", repeat times: " + (++repeat) + ((redirects == null || redirects.isEmpty()) ? "" : ", redirects: " + redirects), ex);
+                        // 取消优先于重试：取消期间的异常统一以取消处理
+                        if (isCancelled())
+                            throw new CancellationException();
+                        // 不在当前 URL 上连续重试，立即交给下一个候选 URL（或下一轮）
+                        break;
                     }
                 }
             }
+
+            if (round >= retry - 1 || !roundFailed) {
+                break;
+            }
+            boolean anyLeft = false;
+            for (URL u : urls) {
+                if (!notFoundUrls.contains(u.toExternalForm())) {
+                    anyLeft = true;
+                    break;
+                }
+            }
+            if (!anyLeft) {
+                break;
+            }
+            // 只有一整轮所有可用候选都失败后才做退避，避免连续触发服务器限流
+            awaitRetryDelay(round);
         }
 
         if (exception != null) {
@@ -439,6 +483,44 @@ public abstract class FetchTask<T> extends Task<T> {
         }
     }
 
+    /**
+     * 单流低速转并行分块的判定策略：4 秒观测窗口、单流低于 256KB/s 且剩余内容按当前速度
+     * 还需超过一个窗口时触发。单条 TCP 流被 CDN 按连接限速在 50~250KB/s 是常见现象，
+     * 原 10 秒 / 48KB/s 阈值几乎不会触发，导致大文件长时间跑在单流慢速上。
+     */
+    static final class ParallelSwitchPolicy {
+        static final long WINDOW_NANOS = TimeUnit.SECONDS.toNanos(4);
+        static final long MIN_BYTES_PER_SECOND = 256 * 1024;
+
+        private long started;
+        private long downloaded;
+        private boolean triggered;
+
+        void startAttempt(long now) {
+            this.started = now;
+            this.downloaded = 0;
+        }
+
+        boolean shouldRetry(long downloaded, long contentLength, long now) {
+            if (triggered || contentLength <= downloaded)
+                return false;
+
+            long elapsed = now - started;
+            if (elapsed < WINDOW_NANOS)
+                return false;
+
+            double bytesPerSecond = (downloaded - this.downloaded) * (double) TimeUnit.SECONDS.toNanos(1) / elapsed;
+            this.started = now;
+            this.downloaded = downloaded;
+            if (bytesPerSecond >= MIN_BYTES_PER_SECOND
+                    || contentLength - downloaded <= bytesPerSecond * WINDOW_NANOS / TimeUnit.SECONDS.toNanos(1))
+                return false;
+
+            triggered = true;
+            return true;
+        }
+    }
+
     protected static abstract class Context implements Closeable {
         private boolean success;
 
@@ -496,7 +578,11 @@ public abstract class FetchTask<T> extends Task<T> {
 
     }
 
-    public static int DEFAULT_CONCURRENCY = Math.min(Runtime.getRuntime().availableProcessors() * 4, 64);
+    /**
+     * 下载线程池默认并发：下限 48、上限 96，避免部分安卓设备只上报 4~6 个可用核时并发掉到 16~24。
+     * MC 下载包含数千个小体积资源/库文件，瓶颈在连接建立与 RTT 而非 CPU，更高的并发能显著拉满带宽。
+     */
+    public static int DEFAULT_CONCURRENCY = Math.min(Math.max(Runtime.getRuntime().availableProcessors() * 6, 48), 96);
     private static int downloadExecutorConcurrency = DEFAULT_CONCURRENCY;
     private static volatile ThreadPoolExecutor DOWNLOAD_EXECUTOR;
 
@@ -510,6 +596,8 @@ public abstract class FetchTask<T> extends Task<T> {
             synchronized (Schedulers.class) {
                 if (DOWNLOAD_EXECUTOR == null) {
                     DOWNLOAD_EXECUTOR = threadPool("Download", true, downloadExecutorConcurrency, 10, TimeUnit.SECONDS);
+                    // 下载各阶段之间线程池会短暂空闲，禁止核心线程超时销毁，避免反复建线程抖动
+                    DOWNLOAD_EXECUTOR.allowCoreThreadTimeOut(false);
                 }
             }
         }
