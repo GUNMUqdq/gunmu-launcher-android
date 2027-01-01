@@ -7,6 +7,7 @@ import android.graphics.Rect
 import android.os.Build
 import android.view.RoundedCorner
 import android.view.View
+import android.view.ViewGroup
 import android.view.Window
 import android.view.WindowManager
 import androidx.core.content.edit
@@ -39,7 +40,7 @@ object NotchAdapter {
         if (v in 0..2) return v
         // 首次升级默认启用「智能避让」；若老用户曾手动开启过全屏（fullscreen=true），保持全屏铺满习惯
         val legacyFullscreen = try {
-            com.tungsten.fcllibrary.component.theme.ThemeEngine.getInstance().getTheme().isFullscreen
+            com.tungsten.fcllibrary.component.theme.ThemeEngine.getInstance().getTheme().fullscreen
         } catch (_: Throwable) {
             false
         }

@@ -600,7 +600,7 @@ class FriendsView(
     }
 
     private fun avatarColor(uid: String): Int =
-        AVATAR_COLORS[(uid.hashCode() and Int.MAX_VALUE) % AVATAR_COLORS.length]
+        AVATAR_COLORS[(uid.hashCode() and Int.MAX_VALUE) % AVATAR_COLORS.size]
 
     // ---------------- FriendManager 回调 ----------------
 

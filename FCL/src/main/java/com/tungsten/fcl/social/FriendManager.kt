@@ -64,7 +64,7 @@ class FriendManager private constructor(private val appContext: Context) {
         fun onPartyChanged() {}
         fun onUnreadChanged() {}
         /** kind: chat / request / invite / sys */
-        fun onBanner(title: String, message: String, kind: String, targetId: String, extra: String)
+        fun onBanner(title: String, message: String, kind: String, targetId: String, extra: String) {}
     }
 
     private val lock = Any()
@@ -257,7 +257,8 @@ class FriendManager private constructor(private val appContext: Context) {
         }
     }
 
-    private fun publishPresence(client: MiniMqtt = mqtt ?: return) {
+    private fun publishPresence(client: MiniMqtt? = mqtt) {
+        val target = client ?: return
         val json = JsonObject().apply {
             addProperty("uid", myUid)
             addProperty("name", myName)
@@ -265,7 +266,7 @@ class FriendManager private constructor(private val appContext: Context) {
             addProperty("off", false)
             addProperty("mc", currentMcVersion())
         }.toString().toByteArray(StandardCharsets.UTF_8)
-        client.publish("$ROOT/pres/$myUid", json, qos = 1, retain = true)
+        target.publish("$ROOT/pres/$myUid", json, qos = 1, retain = true)
     }
 
     private fun currentMcVersion(): String = runCatching {
@@ -273,9 +274,10 @@ class FriendManager private constructor(private val appContext: Context) {
     }.getOrDefault("")
 
     private fun defaultPlayerName(): String {
-        return runCatching {
-            Accounts.getSelectedAccount()?.name
-        }.getOrNull()?.takeIf { it.isNotBlank() }?.take(20) ?: "玩家${myUid.takeLast(4)}"
+        val name = runCatching {
+            Accounts.getSelectedAccount()?.let { acc -> acc.character.ifBlank { acc.username } }
+        }.getOrNull()
+        return name?.takeIf { it.isNotBlank() }?.take(20) ?: "玩家${myUid.takeLast(4)}"
     }
 
     private fun loadLocked() {

@@ -187,7 +187,8 @@ class MiniMqtt(
                 raw.connect(InetSocketAddress(ep.host, ep.port), 10_000)
                 raw.soTimeout = 70_000
                 val connectedSocket: Socket = if (ep.ssl) {
-                    val ssl = SSLSocketFactory.getDefault().createSocket(raw, ep.host, ep.port, true)
+                    val ssl = (SSLSocketFactory.getDefault() as SSLSocketFactory)
+                        .createSocket(raw, ep.host, ep.port, true) as javax.net.ssl.SSLSocket
                     ssl
                 } else raw
                 s = connectedSocket
