@@ -6,7 +6,10 @@ import androidx.appcompat.app.AlertDialog
 import com.tungsten.fcl.FCLApp
 import com.tungsten.fcl.R
 import com.tungsten.fcllibrary.component.theme.ThemeEngine
+import com.tungsten.fcllibrary.component.theme.ThemePreference
+import com.tungsten.fcllibrary.component.theme.themeDataStore
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.InternalSerializationApi
 
 /**
  * 棍木启动器 · 视觉风格切换器。
@@ -80,6 +83,7 @@ object GunMuStyle {
     }
 
     /** 用户主动切换风格：保存并同步强调色，随后由调用方 recreate Activity 让主题属性生效 */
+    @OptIn(InternalSerializationApi::class)
     @JvmStatic
     fun apply(context: Context, styleId: String) {
         val style = styles.firstOrNull { it.id == styleId } ?: return
@@ -92,7 +96,16 @@ object GunMuStyle {
         // 同步落盘：紧接着会 recreate Activity，异步写 DataStore 可能被新 Activity 读到旧配色
         runBlocking {
             context.themeDataStore.updateData { pref ->
-                pref.copy(color = style.accentLight, colorDark = style.accentDark)
+                ThemePreference(
+                    color = style.accentLight,
+                    colorDark = style.accentDark,
+                    color2 = pref.color2,
+                    color2Dark = pref.color2Dark,
+                    fullscreen = pref.fullscreen,
+                    closeSkinModel = pref.closeSkinModel,
+                    animationSpeed = pref.animationSpeed,
+                    colorAlpha = pref.colorAlpha
+                )
             }
         }
     }
