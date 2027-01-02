@@ -12,9 +12,10 @@ object AuthorConfig {
     private const val PREFS = "gunmu_author"
     const val DEFAULT_CODE = "gunmu2027"
 
-    private const val DEFAULT_ANN_TITLE = "棍木启动器 1.8.10｜悬浮球菜单音乐+联机，跑图掉帧根源修复"
+    private const val DEFAULT_ANN_TITLE = "棍木启动器 1.8.18｜修复模组加载器安装卡死假象与品牌清理"
     private const val DEFAULT_ANN_CONTENT =
-        "1.8.10 新功能与重要掉帧修复：\n\n" +
+        "1.8.18 更新：修复 Forge/NeoForge 等模组加载器安装时误用游戏下载模板导致 0 B/s、百分比倒退卡死的假象，改为清晰的分步安装进度；安装器 JVM 补充堆内存参数避免反编译失败；通知栏与界面中的 FCL 字样已统一替换为棍木。\n\n" +
+        "历史更新记录：\n\n" +
                 "一、游戏内菜单新增快捷入口：点 HIM 悬浮球拉开左侧菜单，第一行就是「音乐播放器」和「快捷联机」。音乐播放器可直接在游戏里播放手机本地歌曲（上一首/暂停/下一首/拖进度），关掉窗口音乐继续响，也能直接开网易云/QQ 音乐网页；快捷联机一键直达联机窗口（首次需同意合规提示）。右菜单「功能」里也加了音乐播放器按钮。\n\n" +
                 "二、跑图/移动掉帧的真正根源修复：之前版本写的画质键名（graphics、clouds、entityDistance）不是 MC 官方键名被游戏忽略了！这次按官方规范改成 graphicsMode=0（关闭高品质镂空树叶）、renderClouds=false（关云）、entityDistanceScaling=0.5、关闭实体阴影；模拟距离改到合法最小值 5（之前写 4 越界会回退到默认 12 导致 CPU 跑图算模拟压力暴增）；视距默认 6。\n\n" +
                 "三、修复触屏被误判挂机锁 30 帧：MC 默认「1 分钟无键鼠操作自动降到 30 帧、9 分钟降到 10 帧」，触屏按住方向键跑图不触发键鼠回调会被误判挂机！现默认设为仅在最小化时限制帧率。\n\n" +

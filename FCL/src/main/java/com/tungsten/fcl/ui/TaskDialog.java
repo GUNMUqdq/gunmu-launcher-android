@@ -23,6 +23,7 @@ import com.tungsten.fcl.R;
 import com.tungsten.fcl.util.AuthorConfig;
 import com.tungsten.fcl.util.DownloadEta;
 import com.tungsten.fcl.util.TaskCancellationAction;
+import com.tungsten.fclcore.download.InstallerStepTask;
 import com.tungsten.fclcore.fakefx.beans.property.StringProperty;
 import com.tungsten.fclcore.fakefx.beans.value.ChangeListener;
 import com.tungsten.fclcore.task.DownloadStats;
@@ -37,6 +38,7 @@ import com.tungsten.fcllibrary.component.view.FCLTextView;
 
 import org.jetbrains.annotations.NotNull;
 
+import java.util.IdentityHashMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -76,6 +78,10 @@ public class TaskDialog extends FCLDialog implements View.OnClickListener {
 
     /** 当前正在写日志的任务，用于在它结束时清空并隐藏日志区 */
     private Task<?> logTask;
+
+    /** 正在运行安装器处理器的任务（NeoForge/Forge 等），运行期间速度区显示本地安装提示 */
+    private final Map<Task<?>, InstallerStepTask> activeStepTasks = new IdentityHashMap<>();
+    private String baseTitle = "";
 
     private TaskListPane taskListPane;
     private ListView taskListView;
@@ -123,6 +129,7 @@ public class TaskDialog extends FCLDialog implements View.OnClickListener {
         setOnDismissListener(dialog -> {
             etaHandler.removeCallbacksAndMessages(null);
             releaseSplashPlayer();
+            activeStepTasks.clear();
             messageListeners.forEach((task, listener) -> task.messageProperty().removeListener(listener));
             messageListeners.clear();
             Schedulers.androidUIThread().execute(() -> {
@@ -178,6 +185,13 @@ public class TaskDialog extends FCLDialog implements View.OnClickListener {
                     content.setLayoutParams(content.getLayoutParams());
                 }
             }
+        } else {
+            Window w = getWindow();
+            if (w != null) {
+                android.util.DisplayMetrics dm = getContext().getResources().getDisplayMetrics();
+                int width = Math.min((int) (dm.widthPixels * 0.92f), (int) (680 * dm.density));
+                w.setLayout(width, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+            }
         }
         // 每 500ms 刷新一次实时速度与预计剩余时间；对话框关闭后自动停止
         if (etaRunnable == null) {
@@ -195,9 +209,20 @@ public class TaskDialog extends FCLDialog implements View.OnClickListener {
     }
 
     private void updateSpeedAndEta() {
+        if (renderInstallerStatus()) {
+            return;
+        }
         double bps = DownloadStats.getSpeedBps();
         if (etaView != null) {
-            etaView.setText(DownloadEta.globalEtaText(getContext()));
+            if (splashTemplate || bps > 0) {
+                etaView.setText(DownloadEta.globalEtaText(getContext()));
+            } else {
+                // 非下载阶段不再长时间显示「预计剩余时间估算中…」造成卡死错觉
+                etaView.setText("");
+            }
+        }
+        if (!splashTemplate && speedView != null) {
+            speedView.setText(bps > 0 ? DownloadEta.formatSpeed(bps) : "0 KB/s");
         }
         if (splashTemplate && speedView != null) {
             String statusTitle = getTitle();
@@ -287,7 +312,8 @@ public class TaskDialog extends FCLDialog implements View.OnClickListener {
             }
         }
         double target = count > 0 ? (sum / count) * 100.0 : displayedPercent;
-        displayedPercent = (float) Math.max(displayedPercent * 0.5 + target * 0.5, 0.0);
+        // 单调递增：在途任务池变化（如下载任务完成、本地步骤任务加入）导致均值下降时，进度条绝不倒退
+        displayedPercent = (float) Math.max(displayedPercent, Math.max(displayedPercent * 0.5 + target * 0.5, 0.0));
         if (displayedPercent > 99.9) displayedPercent = 99.9f;
         percentView.setText(String.format(Locale.US, "%.1f%%", displayedPercent));
         if (percentBar != null) percentBar.setProgress((int) (displayedPercent * 10f));
@@ -327,16 +353,30 @@ public class TaskDialog extends FCLDialog implements View.OnClickListener {
                     Schedulers.androidUIThread().execute(() -> {
                         ChangeListener<String> listener = (observable, oldValue, newValue) -> {
                             logTask = task;
-                            onInstallerLog(newValue);
+                            if (task instanceof InstallerStepTask) {
+                                renderInstallerStatus();
+                            } else {
+                                onInstallerLog(newValue);
+                            }
                         };
                         task.messageProperty().addListener(listener);
                         messageListeners.put(task, listener);
+                        if (task instanceof InstallerStepTask) {
+                            activeStepTasks.put(task, (InstallerStepTask) task);
+                            renderInstallerStatus();
+                        }
                     });
                 }
 
                 @Override
                 public void onFinished(Task<?> task) {
                     Schedulers.androidUIThread().execute(() -> {
+                        if (activeStepTasks.remove(task) != null) {
+                            if (activeStepTasks.isEmpty() && !baseTitle.isEmpty()) {
+                                titleView.setString(baseTitle);
+                            }
+                            updateSpeedAndEta();
+                        }
                         removeMessageListener(task);
                         // 写日志的任务结束后清空并隐藏日志区，避免最后一条信息一直占据界面
                         if (logTask == task) {
@@ -434,7 +474,31 @@ public class TaskDialog extends FCLDialog implements View.OnClickListener {
     }
 
     public void setTitle(String currentState) {
+        this.baseTitle = currentState == null ? "" : currentState;
         titleView.setString(currentState);
+    }
+
+    /** 有处理器在运行时固定显示步骤摘要与纯日志，返回 true 表示本帧已接管界面刷新 */
+    private boolean renderInstallerStatus() {
+        if (activeStepTasks.isEmpty()) return false;
+        InstallerStepTask current = null;
+        for (InstallerStepTask t : activeStepTasks.values()) {
+            if (t.getStepHeaderText() != null) current = t;
+        }
+        if (current == null) return false;
+        String header = current.getStepHeaderText();
+        titleView.setString(header);
+        String logs = current.getInstallerLogText();
+        logScroll.setVisibility(View.VISIBLE);
+        logView.setText(logs);
+        logScroll.post(() -> logScroll.fullScroll(View.FOCUS_DOWN));
+        if (speedView != null) {
+            speedView.setText(R.string.installer_local_speed_label);
+        }
+        if (etaView != null) {
+            etaView.setText("");
+        }
+        return true;
     }
 
     public void setCancel(TaskCancellationAction onCancel) {

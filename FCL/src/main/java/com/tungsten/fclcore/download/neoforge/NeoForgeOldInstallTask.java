@@ -25,6 +25,7 @@ import com.tungsten.fcl.R;
 import com.tungsten.fclcore.download.ArtifactMalformedException;
 import com.tungsten.fclcore.download.DefaultDependencyManager;
 import com.tungsten.fclcore.download.InstallerProcessRunner;
+import com.tungsten.fclcore.download.InstallerStepTask;
 import com.tungsten.fclcore.download.LibraryAnalyzer;
 import com.tungsten.fclcore.download.forge.ForgeNewInstallProfile;
 import com.tungsten.fclcore.download.game.GameLibrariesTask;
@@ -70,7 +71,7 @@ import java.util.jar.Attributes;
 import java.util.jar.JarFile;
 import java.util.zip.ZipException;
 
-public class NeoForgeOldInstallTask extends Task<Version> {
+public class NeoForgeOldInstallTask extends Task<Version> implements InstallerStepTask {
 
     private class ProcessorTask extends Task<Void> {
 
@@ -203,7 +204,10 @@ public class NeoForgeOldInstallTask extends Task<Version> {
             } else if (java == 11) {
                 runJVMProcess(processor, command, 21, step);
             } else {
-                throw new IOException("Game processor exited abnormally with code " + exitCode);
+                String tail = installLogs.isEmpty()
+                        ? ""
+                        : "\n" + String.join("\n", installLogs.subList(Math.max(0, installLogs.size() - 12), installLogs.size()));
+                throw new IOException("Game processor exited abnormally with code " + exitCode + tail);
             }
         }
     }
@@ -235,15 +239,30 @@ public class NeoForgeOldInstallTask extends Task<Version> {
         updateMessage(buildInstallerMessage());
     }
 
+    @Override
+    public String getStepHeaderText() {
+        return stepHeader == null ? null : formatStepLine();
+    }
+
+    @Override
+    public String getInstallerLogText() {
+        return String.join("\n", installLogs);
+    }
+
+    private String formatStepLine() {
+        StringBuilder builder = new StringBuilder(stepHeader);
+        if (lastElapsedMs >= 1000) {
+            long seconds = lastElapsedMs / 1000;
+            builder.append(" · ").append(String.format(Locale.ROOT, "%02d:%02d", seconds / 60, seconds % 60));
+        }
+        return builder.toString();
+    }
+
     /** 组装任务消息：处理器步骤/耗时 + 安装日志尾部 */
     private String buildInstallerMessage() {
         StringBuilder builder = new StringBuilder();
         if (stepHeader != null) {
-            builder.append(stepHeader);
-            if (lastElapsedMs >= 1000) {
-                long seconds = lastElapsedMs / 1000;
-                builder.append(" · ").append(String.format(Locale.ROOT, "%02d:%02d", seconds / 60, seconds % 60));
-            }
+            builder.append(formatStepLine());
         }
         if (!installLogs.isEmpty()) {
             if (builder.length() > 0)

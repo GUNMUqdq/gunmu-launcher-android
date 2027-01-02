@@ -174,7 +174,7 @@ public class InstallerListPage extends FCLPage implements ManageUI.VersionLoadab
                 });
             }
         });
-        TaskDialog dialog = new TaskDialog(getContext(), TaskCancellationAction.NORMAL, true);
+        TaskDialog dialog = new TaskDialog(getContext(), TaskCancellationAction.NORMAL, false);
         dialog.setTitle(getContext().getString(R.string.install_installer_install_offline));
         dialog.setExecutor(executor);
         dialog.show();
@@ -221,7 +221,9 @@ public class InstallerListPage extends FCLPage implements ManageUI.VersionLoadab
 
         Task<?> task = ret.thenComposeAsync(profile.getRepository()::saveAsync).thenComposeAsync(profile.getRepository().refreshVersionsAsync()).withStagesHint(stages);
 
-        TaskDialog pane = new TaskDialog(getContext(), new TaskCancellationAction(AppCompatDialog::dismiss), true);
+        // 加载器安装包含大量本地 Java 处理器步骤（不联网、无下载速度），使用带步骤列表的经典任务弹窗，
+        // 不使用游戏下载专用的全屏视频模板（避免出现 0 B/s 假死与倒退百分比的错觉）。
+        TaskDialog pane = new TaskDialog(getContext(), new TaskCancellationAction(AppCompatDialog::dismiss), false);
 
         pane.setTitle(getContext().getString(R.string.install_change_version));
 

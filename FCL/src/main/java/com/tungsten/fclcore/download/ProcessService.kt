@@ -37,7 +37,7 @@ class ProcessService : Service() {
 
     override fun onStartCommand(intent: Intent, flags: Int, startId: Int): Int {
         createNotificationChannel()
-        startForeground(1, buildNotification())
+        startForeground(NOTIFICATION_ID, buildNotification())
         FCLPath.loadPaths(this)
         val command = intent.extras!!.getStringArray("command")
         val java = intent.extras!!.getInt("java")
@@ -182,19 +182,25 @@ class ProcessService : Service() {
 
     private fun createNotificationChannel() {
         val channel = NotificationChannel(
-            "fcl_process",
-            "FCL Process",
-            NotificationManager.IMPORTANCE_HIGH
+            CHANNEL_ID,
+            "棍木进程服务",
+            NotificationManager.IMPORTANCE_LOW
         )
         (getSystemService(NOTIFICATION_SERVICE) as NotificationManager)
             .createNotificationChannel(channel)
     }
 
     private fun buildNotification(): Notification {
-        return NotificationCompat.Builder(this, "fcl_process")
+        return NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle(getString(R.string.notification_title))
             .setSmallIcon(R.mipmap.ic_launcher)
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setOngoing(true)
             .build()
+    }
+
+    companion object {
+        private const val CHANNEL_ID = "gunmu_process"
+        private const val NOTIFICATION_ID = 18081
     }
 }

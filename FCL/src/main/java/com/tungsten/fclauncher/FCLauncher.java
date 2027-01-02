@@ -75,9 +75,9 @@ public class FCLauncher {
         try {
             PackageInfo packageInfo = pm.getPackageInfo(config.getContext().getPackageName(), 0);
             FCL_VERSION_CODE = packageInfo.versionCode;
-            log(bridge, "FCL Version Code: " + FCL_VERSION_CODE);
+            log(bridge, "GunMu Version Code: " + FCL_VERSION_CODE);
         } catch (PackageManager.NameNotFoundException e) {
-            log(bridge, "FCL Version Code: Can't get current version code, exception = " + e.getMessage());
+            log(bridge, "GunMu Version Code: Can't get current version code, exception = " + e.getMessage());
         }
     }
 

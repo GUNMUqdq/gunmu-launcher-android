@@ -172,7 +172,15 @@ object InstallerProcessRunner {
         startedFile.delete()
         logFile.delete()
 
-        startProcessService(context, command, java, sessionId)
+        // 显式设置安装器堆内存：此前命令里完全没有 -Xmx，NeoForge/Forge 映射合并、反编译步骤
+        // 容易默认堆过小导致 OOM，或默认堆过大被系统低内存策略查杀。
+        val memoryInfo = ActivityManager.MemoryInfo().also { activityManager.getMemoryInfo(it) }
+        val totalMemMb = memoryInfo.totalMem / (1024L * 1024L)
+        val maxHeapMb = (totalMemMb / 3L).coerceIn(1024L, 3072L)
+        val jvmCommand = arrayOf("-Xmx${maxHeapMb}m", "-Xms256m") + command
+        Logging.LOG.info("Installer JVM max heap: ${maxHeapMb}MB, java: $java")
+
+        startProcessService(context, jvmCommand, java, sessionId)
 
         var consumedChars = 0
         var serviceStarted = false
